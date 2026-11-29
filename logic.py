@@ -347,42 +347,19 @@ PLACE_CODE_MAP = {
     "06": "中山", "07": "中京", "08": "京都", "09": "阪神", "10": "小倉"
 }
 
-# 想定倍率マトリックス定義（荒れ度 × 相手候補頭数）
-PATTERN_UPPER_LOWER_CUT_NAME = "オッズ上下カット"
+# 想定倍率マトリックス定義（荒れ度 × 相手候補頭数：オッズ範囲指定に統一）
 PATTERN_ODDS_RANGE_NAME = "オッズ範囲指定"
 
-ODDS_MATRIX_PATTERNS = {
-    PATTERN_UPPER_LOWER_CUT_NAME: {
-        "堅":   {4: "☓全通り 6点", 5: "△全通り 10点", 6: "3頭づつカット 9点",  7: "△4頭づつカット 13点", 8: "△6頭づつカット 16点", 9: "☓8頭づつカット 20点"},
-        "並":   {4: "☓全通り 6点", 5: "全通り 10点",   6: "3頭づつカット 9点",  7: "4頭づつカット 13点",  8: "△6頭づつカット 16点", 9: "☓8頭づつカット 20点"},
-        "小荒": {4: "☓全通り 6点", 5: "全通り 10点",   6: "3頭づつカット 9点",  7: "4頭づつカット 13点",  8: "△6頭づつカット 16点", 9: "☓8頭づつカット 20点"},
-        "中荒": {4: "☓全通り 6点", 5: "△全通り 10点", 6: "3頭づつカット 9点",  7: "4頭づつカット 13点",  8: "△6頭づつカット 16点", 9: "☓8頭づつカット 20点"},
-        "大荒": {4: "☓全通り 6点", 5: "△全通り 10点", 6: "△3頭づつカット 9点", 7: "4頭づつカット 13点",  8: "6頭づつカット 16点",  9: "☓8頭づつカット 20点"},
-    },
-    PATTERN_ODDS_RANGE_NAME: {
-        "堅":   {4: "☓～20倍 3点",   5: "△～20倍 5点",   6: "～30倍 5点",   7: "△～30倍 5点", 8: "△～40倍 7点",   9: "☓～40倍 7点"},
-        "並":   {4: "☓～20倍 3点",   5: "～40倍 7点",     6: "～40倍 7点",   7: "～40倍 7点",   8: "△～50倍 7点",   9: "☓～60倍 8点"},
-        "小荒": {4: "☓～20倍 3点",   5: "～40倍 7点",     6: "～40倍 7点",   7: "～40倍 7点",   8: "△～50倍 7点",   9: "☓～60倍 8点"},
-        "中荒": {4: "☓～20倍 3点",   5: "△～50倍 7点",   6: "～50倍 7点",   7: "～70倍 10点",  8: "△～80倍 10点",  9: "☓80倍～ 10点"},
-        "大荒": {4: "☓～20倍 3点",   5: "△～50倍 7点",   6: "～80倍 10点",  7: "～80倍 10点",  8: "80倍～ 10点",   9: "☓100倍～ 10点"},
-    }
+ODDS_MATRIX = {
+    "堅":   {4: "☓～20倍 3点",   5: "△～20倍 5点",   6: "～30倍 7点",   7: "△～30倍 10点", 8: "△～40倍 15点",  9: "☓～40倍 15点"},
+    "並":   {4: "☓～20倍 3点",   5: "～40倍 5点",     6: "～40倍 7点",   7: "～40倍 10点",  8: "△～50倍 15点",  9: "☓～60倍 18点"},
+    "小荒": {4: "☓～20倍 3点",   5: "～40倍 5点",     6: "～40倍 7点",   7: "～40倍 10点",  8: "△～50倍 15点",  9: "☓～60倍 18点"},
+    "中荒": {4: "☓～20倍 5点",   5: "△～50倍 7点",   6: "～50倍 10点",  7: "～70倍 15点",  8: "△～80倍 20点",  9: "☓80倍～ 20点"},
+    "大荒": {4: "☓～20倍 5点",   5: "△～50倍 7点",   6: "～80倍 10点",  7: "～80倍 15点",  8: "60倍～ 20点",    9: "☓80倍～ 20点"},
 }
 
-# 後方互換性のため現状設定（オッズ範囲指定）を ODDS_MATRIX としても保持
-ODDS_MATRIX = ODDS_MATRIX_PATTERNS[PATTERN_ODDS_RANGE_NAME]
-
-def normalize_matrix_pattern(matrix_pattern: str) -> str:
-    p = str(matrix_pattern or PATTERN_ODDS_RANGE_NAME).strip()
-    if p in [PATTERN_ODDS_RANGE_NAME, "パターン2", "パターン２", "2", "pattern2", "pattern_2"]:
-        return PATTERN_ODDS_RANGE_NAME
-    if p in [PATTERN_UPPER_LOWER_CUT_NAME, "パターン1", "パターン１", "1", "pattern1", "pattern_1"]:
-        return PATTERN_UPPER_LOWER_CUT_NAME
-    return PATTERN_ODDS_RANGE_NAME
-
 def get_matrix_odds(pattern: str, n_aite: int, matrix_pattern: str = PATTERN_ODDS_RANGE_NAME) -> str:
-    active_pattern_name = normalize_matrix_pattern(matrix_pattern)
-    matrix = ODDS_MATRIX_PATTERNS.get(active_pattern_name, ODDS_MATRIX_PATTERNS[PATTERN_ODDS_RANGE_NAME])
-    if pattern not in matrix:
+    if pattern not in ODDS_MATRIX:
         return "20倍以上"
     if n_aite <= 4:
         key = 4
@@ -390,12 +367,12 @@ def get_matrix_odds(pattern: str, n_aite: int, matrix_pattern: str = PATTERN_ODD
         key = 9
     else:
         key = n_aite
-    return matrix[pattern].get(key, "20倍以上")
+    return ODDS_MATRIX[pattern].get(key, "20倍以上")
 
 def run_pipeline(df, race_info, good_horses=None, bad_horses=None, is_simple=False, trend="フラット", matrix_pattern=PATTERN_ODDS_RANGE_NAME):
     if good_horses is None: good_horses = []
     if bad_horses is None: bad_horses = []
-    active_matrix_pattern = normalize_matrix_pattern(matrix_pattern)
+    active_matrix_pattern = PATTERN_ODDS_RANGE_NAME
 
     raw_text = str(race_info.get("raw_header", "")) + str(race_info.get("race_name", "")) + str(race_info.get("track", ""))
     
@@ -682,7 +659,7 @@ def run_pipeline(df, race_info, good_horses=None, bad_horses=None, is_simple=Fal
 
     df_without_jiku = df_sorted[~df_sorted["馬番"].isin(set(jiku_nums) | cut_horses_by_fault)].copy()
     
-    # 【変更】相手候補の選定条件：荒れ度にかかわらず（複勝率(MC) >= 15.0% または 単勝オッズ < 30.0倍）かつ 単勝オッズ < 50.0倍（50倍以上はカット）
+    # 相手候補の選定条件：荒れ度にかかわらず（複勝率(MC) >= 15.0% または 単勝オッズ < 30.0倍）かつ 単勝オッズ < 50.0倍（50倍以上はカット）
     aite_cond = ((df_without_jiku["複勝率(MC)"] >= 15.0) | (df_without_jiku["単勝オッズ"] < 30.0)) & (df_without_jiku["単勝オッズ"] < 50.0)
     aite_df = df_without_jiku[aite_cond].sort_values(by="合成順位")
     

@@ -65,8 +65,6 @@ if "is_simple" not in st.session_state:
     st.session_state.is_simple = True  
 if "trend_input" not in st.session_state:
     st.session_state.trend_input = "フラット"
-if "matrix_pattern_input" not in st.session_state:
-    st.session_state.matrix_pattern_input = "オッズ範囲指定"
 if "analysis_result" not in st.session_state:
     st.session_state.analysis_result = None
 if "df_parsed" not in st.session_state:
@@ -78,7 +76,6 @@ def clear_all():
     st.session_state.bad_input_str = ""
     st.session_state.is_simple = True  
     st.session_state.trend_input = "フラット"
-    st.session_state.matrix_pattern_input = "オッズ範囲指定"
     st.session_state.analysis_result = None
     st.session_state.df_parsed = None
 
@@ -91,26 +88,15 @@ raw_input = st.text_area(
     label_visibility="visible"
 )
 
-# 2. 当日状態（調子）・マトリックスパターンの設定
+# 2. 当日状態（調子）・傾向の設定
 st.subheader("⚙️ 設定・補正")
 
-col_trend, col_matrix = st.columns(2)
-
-with col_trend:
-    trend_input = st.selectbox(
-        "📊 当日傾向",
-        options=["フラット", "前有利", "後有利"],
-        key="trend_input",
-        help="フラット: 加点なし / 前有利: 逃げ・先行 +5点 / 後有利: 差し・追い +5点"
-    )
-
-with col_matrix:
-    matrix_pattern_input = st.selectbox(
-        "📐 想定倍率パターン",
-        options=["オッズ範囲指定", "オッズ上下カット"],
-        key="matrix_pattern_input",
-        help="オッズ範囲指定: 荒れ度×相手候補頭数マトリックス / オッズ上下カット: 荒れ度共通マトリックス"
-    )
+trend_input = st.selectbox(
+    "📊 当日傾向",
+    options=["フラット", "前有利", "後有利"],
+    key="trend_input",
+    help="フラット: 加点なし / 前有利: 逃げ・先行 +5点 / 後有利: 差し・追い +5点"
+)
 
 col_good, col_bad = st.columns(2)
 
@@ -416,8 +402,7 @@ if run_clicked:
                 good_horses=good_horses, 
                 bad_horses=bad_horses,
                 is_simple=is_simple,
-                trend=trend_input,
-                matrix_pattern=matrix_pattern_input
+                trend=trend_input
             )
             st.session_state.analysis_result = result
             
