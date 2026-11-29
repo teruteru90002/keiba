@@ -682,8 +682,8 @@ def run_pipeline(df, race_info, good_horses=None, bad_horses=None, is_simple=Fal
 
     df_without_jiku = df_sorted[~df_sorted["馬番"].isin(set(jiku_nums) | cut_horses_by_fault)].copy()
     
-    # 【変更】相手候補の選定条件：荒れ度にかかわらず 複勝率(MC) >= 15.0% または 単勝オッズ < 30.0倍
-    aite_cond = (df_without_jiku["複勝率(MC)"] >= 15.0) | (df_without_jiku["単勝オッズ"] < 30.0)
+    # 【変更】相手候補の選定条件：荒れ度にかかわらず（複勝率(MC) >= 15.0% または 単勝オッズ < 30.0倍）かつ 単勝オッズ < 50.0倍（50倍以上はカット）
+    aite_cond = ((df_without_jiku["複勝率(MC)"] >= 15.0) | (df_without_jiku["単勝オッズ"] < 30.0)) & (df_without_jiku["単勝オッズ"] < 50.0)
     aite_df = df_without_jiku[aite_cond].sort_values(by="合成順位")
     
     aite_df_sorted = aite_df.sort_values(by="単勝オッズ")
