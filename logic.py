@@ -349,17 +349,27 @@ PLACE_CODE_MAP = {
 
 # 想定倍率マトリックス定義（荒れ度 × 相手候補頭数：オッズ範囲指定に統一）
 PATTERN_ODDS_RANGE_NAME = "オッズ範囲指定"
+MAIN_ODDS_MATRIX_TRACKS = {"東京", "阪神", "京都"}
 
 ODDS_MATRIX = {
     "堅":   {4: "❌～20倍 3点",   5: "⚠️～20倍 5点",  6: "⭕～30倍 7点",   7: "⚠️～30倍 10点", 8: "⚠️～40倍 15点", 9: "❌～40倍 15点"},
     "並":   {4: "❌～20倍 3点",   5: "⭕～40倍 5点",   6: "⭕～40倍 7点",   7: "⭕～40倍 10点",  8: "⚠️～50倍 15点", 9: "❌～60倍 18点"},
     "小荒": {4: "❌～20倍 3点",   5: "⭕～40倍 5点",   6: "⭕～40倍 7点",   7: "⭕～40倍 10点",  8: "⚠️～50倍 15点", 9: "❌～60倍 18点"},
     "中荒": {4: "❌～20倍 5点",   5: "⚠️～50倍 7点",  6: "⭕～50倍 10点",  7: "⭕～70倍 15点",  8: "⚠️～80倍 20点", 9: "❌～100倍 20点"},
-    "大荒": {4: "❌～20倍 5点",   5: "⚠️～50倍 7点",  6: "⚠️～80倍 10点",  7: "⚠️～80倍 15点",  8: "⚠️～120倍 20点",   9: "❌～150倍 20点"},
+    "大荒": {4: "❌～20倍 5点",   5: "⚠️～50倍 7点",  6: "⚠️～80倍 10点",  7: "⚠️～80倍 15点",  8: "⚠️～80倍 20点",   9: "❌～120倍 20点"},
 }
 
-def get_matrix_odds(pattern: str, n_aite: int, matrix_pattern: str = PATTERN_ODDS_RANGE_NAME) -> str:
-    if pattern not in ODDS_MATRIX:
+ODDS_MATRIX_OTHER = {
+    "堅":   {4: "❌～20倍 3点",   5: "⚠️～20倍 5点",  6: "⭕～30倍 7点",   7: "⚠️～30倍 10点", 8: "⚠️～40倍 15点",  9: "❌～40倍 18点"},
+    "並":   {4: "❌～20倍 3点",   5: "⭕～40倍 5点",   6: "⭕～50倍 10点",  7: "⭕～50倍 10点",  8: "⚠️～50倍 15点",  9: "❌～70倍 18点"},
+    "小荒": {4: "❌～20倍 3点",   5: "⭕～40倍 5点",   6: "⭕～50倍 10点",  7: "⭕～50倍 10点",  8: "⚠️～50倍 15点",  9: "❌～60倍 18点"},
+    "中荒": {4: "❌～30倍 5点",   5: "⚠️～50倍 7点",  6: "⭕～50倍 10点",  7: "⭕～70倍 15点",  8: "⚠️～80倍 15点",  9: "❌～100倍 20点"},
+    "大荒": {4: "❌～30倍 5点",   5: "⚠️～50倍 7点",  6: "⚠️～60倍 10点", 7: "⚠️～80倍 15点", 8: "⚠️～120倍 15点", 9: "❌～150倍 20点"},
+}
+
+def get_matrix_odds(pattern: str, n_aite: int, matrix_pattern: str = PATTERN_ODDS_RANGE_NAME, track: str = "東京") -> str:
+    target_matrix = ODDS_MATRIX if track in MAIN_ODDS_MATRIX_TRACKS else ODDS_MATRIX_OTHER
+    if pattern not in target_matrix:
         return "20倍以上"
     if n_aite <= 4:
         key = 4
@@ -367,7 +377,7 @@ def get_matrix_odds(pattern: str, n_aite: int, matrix_pattern: str = PATTERN_ODD
         key = 9
     else:
         key = n_aite
-    return ODDS_MATRIX[pattern].get(key, "20倍以上")
+    return target_matrix[pattern].get(key, "20倍以上")
 
 def run_pipeline(df, race_info, good_horses=None, bad_horses=None, is_simple=False, trend="フラット", matrix_pattern=PATTERN_ODDS_RANGE_NAME):
     if good_horses is None: good_horses = []
@@ -690,7 +700,7 @@ def run_pipeline(df, race_info, good_horses=None, bad_horses=None, is_simple=Fal
 
     aite_nums_str = f"{', '.join([str(h) for h in aite_list_1])}（{n_aite_1}頭）" if aite_list_1 else "該当なし"
 
-    odds_condition = get_matrix_odds(race_pattern, n_aite_1, matrix_pattern=active_matrix_pattern)
+    odds_condition = get_matrix_odds(race_pattern, n_aite_1, matrix_pattern=active_matrix_pattern, track=track)
 
     is_data_insufficient = (race_pattern == "データ不足")
     has_symbol_in_odds = ("⚠️" in str(odds_condition)) or ("❌" in str(odds_condition)) or ("△" in str(odds_condition)) or ("☓" in str(odds_condition)) or ("見送り" in str(odds_condition))
