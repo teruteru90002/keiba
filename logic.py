@@ -659,8 +659,13 @@ def run_pipeline(df, race_info, good_horses=None, bad_horses=None, is_simple=Fal
 
     df_without_jiku = df_sorted[~df_sorted["馬番"].isin(set(jiku_nums) | cut_horses_by_fault)].copy()
     
-    # 相手候補の選定条件：荒れ度にかかわらず（複勝率(MC) >= 15.0% または 単勝オッズ < 30.0倍）かつ 単勝オッズ < 50.0倍（50倍以上はカット）
-    aite_cond = ((df_without_jiku["複勝率(MC)"] >= 15.0) | (df_without_jiku["単勝オッズ"] < 30.0)) & (df_without_jiku["単勝オッズ"] < 50.0)
+    # 相手候補の選定条件：
+    # 堅・並・小荒：複勝率(MC) >= 15.0% AND 単勝オッズ < 30.0倍
+    # 中荒・大荒 ：複勝率(MC) >= 10.0% AND 単勝オッズ < 40.0倍
+    if race_pattern in ["中荒", "大荒"]:
+        aite_cond = (df_without_jiku["複勝率(MC)"] >= 10.0) & (df_without_jiku["単勝オッズ"] < 40.0)
+    else:
+        aite_cond = (df_without_jiku["複勝率(MC)"] >= 15.0) & (df_without_jiku["単勝オッズ"] < 30.0)
     aite_df = df_without_jiku[aite_cond].sort_values(by="合成順位")
     
     aite_df_sorted = aite_df.sort_values(by="単勝オッズ")
@@ -693,7 +698,7 @@ def run_pipeline(df, race_info, good_horses=None, bad_horses=None, is_simple=Fal
     odds_condition = get_matrix_odds(race_pattern, n_aite_1, matrix_pattern=active_matrix_pattern)
 
     is_data_insufficient = (race_pattern == "データ不足")
-    has_symbol_in_odds = ("△" in str(odds_condition)) or ("☓" in str(odds_condition)) or ("見送り" in str(odds_condition))
+    has_symbol_in_odds = ("⚠️" in str(odds_condition)) or ("❌" in str(odds_condition)) or ("△" in str(odds_condition)) or ("☓" in str(odds_condition)) or ("見送り" in str(odds_condition))
     is_marked_purchase = not (is_data_insufficient or has_symbol_in_odds)
     purchase_verdict = "購入" if is_marked_purchase else "見送り"
 
