@@ -4,7 +4,7 @@ import re
 import unicodedata
 import time
 from datetime import datetime
-from logic_2 import run_pipeline, RACE_GRADE_DICT, detect_grade
+from logic import run_pipeline, RACE_GRADE_DICT, detect_grade
 
 # 画面上のヘッダーや右上のメニューを非表示にする設定
 st.markdown(
