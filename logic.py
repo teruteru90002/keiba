@@ -127,7 +127,7 @@ def calc_raw_r_score(run):
     if run.get("is_foreign_or_local", False) and not is_jpn_race:
         return 0.0, "地方・海外競馬のため対象外", False
 
-    LOCAL_TRACKS = ["大井", "川崎", "船橋", "浦和", "門別", "盛岡", "水沢", "金沢", "笠松", "名古屋", "園田", "姫路", "高知", "佐賀", "韓", "フラ", "イギ", "香港", "ドバ", "サウ", "アメ"]
+    LOCAL_TRACKS = ["大井", "川崎", "船橋", "浦和", "門別", "盛岡", "水沢", "金沢", "笠松", "名古屋", "園田", "姫路", "高知", "佐賀", "韓"]
     is_local_or_foreign = any(lt in run_track or lt in race_title for lt in LOCAL_TRACKS)
     is_valid_track = (any(t in run_track for t in JRA_TRACKS) or any(t in race_title for t in JRA_TRACKS)) and not is_local_or_foreign
 
@@ -439,7 +439,7 @@ def run_pipeline(df, race_info, good_horses=None, bad_horses=None, is_simple=Fal
 
     f3_averages = []
     for idx, row in df_target.iterrows():
-        f3_list = [r["f3_time"] for r in row.get("past_runs", [])[:4] if not r.get("is_foreign_or_local", False) and "f3_time" in r and r["f3_time"] is not None]
+        f3_list = [r["f3_time"] for r in row.get("past_runs", [])[:4] if not r.get("is_foreign_or_local", False) and "f3_time" in r]
         avg_f3 = sum(f3_list) / len(f3_list) if f3_list else 999.0
         f3_averages.append((idx, avg_f3))
 
