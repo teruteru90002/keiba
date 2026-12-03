@@ -204,6 +204,52 @@ def calc_support_rates(odds: List[float]) -> List[float]:
         return [0.0 for _ in odds]
     return [x / total for x in inverse]
 
+def calc_market_place_probs(win_probs: np.ndarray) -> np.ndarray:
+    """
+    単勝市場勝率（支持率）からHarvilleの公式を用いて市場複勝率（3着内率）を算出する
+    """
+    n = len(win_probs)
+    if n == 0:
+        return np.array([], dtype=float)
+    if n <= 3:
+        return np.ones(n, dtype=float)
+
+    p = np.clip(win_probs, 1e-12, 1.0)
+    p = p / np.sum(p)
+    place_probs = np.zeros(n, dtype=float)
+
+    for i in range(n):
+        # 1着になる確率
+        p1 = p[i]
+
+        # 2着になる確率: sum_{j != i} P(jが1着) * P(iが2着 | jが1着)
+        p2 = 0.0
+        for j in range(n):
+            if j == i:
+                continue
+            rem_j = 1.0 - p[j]
+            if rem_j > 1e-12:
+                p2 += p[j] * (p[i] / rem_j)
+
+        # 3着になる確率: sum_{j != i} sum_{k != i, j} P(jが1着) * P(kが2着 | j) * P(iが3着 | j, k)
+        p3 = 0.0
+        for j in range(n):
+            if j == i:
+                continue
+            rem_j = 1.0 - p[j]
+            if rem_j <= 1e-12:
+                continue
+            for k in range(n):
+                if k == i or k == j:
+                    continue
+                rem_jk = 1.0 - p[j] - p[k]
+                if rem_jk > 1e-12:
+                    p3 += p[j] * (p[k] / rem_j) * (p[i] / rem_jk)
+
+        place_probs[i] = clamp(p1 + p2 + p3, 0.0, 1.0)
+
+    return place_probs
+
 def calculate_race_features(odds: List[float]) -> Dict:
     odds = sorted(odds)
     if len(odds) < 5:
@@ -364,7 +410,7 @@ ODDS_MATRIX_OTHER = {
     "並":   {4: "❌～20倍 3点",   5: "⭕～40倍 5点",   6: "⭕～50倍 10点",  7: "⭕～50倍 10点",  8: "⚠️～50倍 15点",  9: "❌～70倍 18点"},
     "小荒": {4: "❌～20倍 3点",   5: "⭕～40倍 5点",   6: "⭕～50倍 10点",  7: "⭕～50倍 10点",  8: "⚠️～50倍 15点",  9: "❌～60倍 18点"},
     "中荒": {4: "❌～30倍 5点",   5: "⚠️～50倍 7点",  6: "⭕～50倍 10点",  7: "⭕～70倍 15点",  8: "⚠️～80倍 15点",  9: "❌～100倍 20点"},
-    "大荒": {4: "❌～30倍 5点",   5: "⚠️～50倍 7点",  6: "⚠️～60倍 10点", 7: "⚠️～80倍 15点", 8: "⚠️～120倍 15点", 9: "❌～150倍 20点"},
+    "大荒": {4: "❌～30倍 5点",   5: "⚠️～50倍 7点",  6: "⚠️～60倍 10点", 7: "⚠️～80倍 15点",  8: "⚠️～120倍 15点", 9: "❌～150倍 20点"},
 }
 
 def get_matrix_odds(pattern: str, n_aite: int, matrix_pattern: str = PATTERN_ODDS_RANGE_NAME, track: str = "東京") -> str:
@@ -379,7 +425,7 @@ def get_matrix_odds(pattern: str, n_aite: int, matrix_pattern: str = PATTERN_ODD
         key = n_aite
     return target_matrix[pattern].get(key, "20倍以上")
 
-def run_pipeline(df, race_info, good_horses=None, bad_horses=None, is_simple=False, trend="フラット", matrix_pattern=PATTERN_ODDS_RANGE_NAME):
+def run_pipeline(df, race_info, good_horses=None, bad_horses=None, is_simple=False, trend="フラット", matrix_pattern=PATTERN_ODDS_RANGE_NAME, alpha=None, beta=None):
     if good_horses is None: good_horses = []
     if bad_horses is None: bad_horses = []
     active_matrix_pattern = PATTERN_ODDS_RANGE_NAME
@@ -434,6 +480,9 @@ def run_pipeline(df, race_info, good_horses=None, bad_horses=None, is_simple=Fal
     
     param = PARAMS.get(track, PARAMS.get("東京", {"Odds_W": 0.70, "Ability_W": 0.30}))
     odds_w, ability_w = param.get("Odds_W", 0.70), param.get("Ability_W", 0.30)
+
+    alpha_val = float(alpha) if alpha is not None else float(param.get("alpha", race_info.get("alpha", 1.0)))
+    beta_val = float(beta) if beta is not None else float(param.get("beta", race_info.get("beta", 1.0)))
 
     avg_weight = df_target["斤量"].mean()
 
@@ -584,20 +633,51 @@ def run_pipeline(df, race_info, good_horses=None, bad_horses=None, is_simple=Fal
     # 合成値などの降順でソートし、正しい「合成順位」を算出・保持する
     df_sorted = df_calc.sort_values(by=["合成値", "能力スコア", "オッズ順位", "馬番"], ascending=[False, False, False, True]).reset_index(drop=True)
     df_sorted["合成順位"] = range(1, len(df_sorted) + 1)
-    
-    # 最終ランキング表示のために単勝オッズ昇順に並び替え
-    df_sorted = df_sorted.sort_values(by="単勝オッズ", ascending=True).reset_index(drop=True)
 
     TRACK_STD_DEV = {"東京": 15.0, "京都": 15.0, "阪神": 15.0, "中山": 18.0, "中京": 18.0, "新潟": 20.0, "福島": 20.0, "函館": 20.0, "札幌": 20.0, "小倉": 20.0}
     NUM_SIMS = 10000
+    std_dev = TRACK_STD_DEV.get(track, 15.0)
+    num_horses = len(df_sorted)
 
+    # 1. 能力値（能力スコア）を使ったMCシミュレーションによる独自複勝率 (P_独自,i)
     np.random.seed(42)
-    sim_scores = df_sorted["合成値"].values + np.random.normal(loc=0.0, scale=TRACK_STD_DEV.get(track, 15.0), size=(NUM_SIMS, len(df_sorted)))
-    ranks = np.argsort(np.argsort(-sim_scores, axis=1), axis=1) + 1
+    ability_sim_scores = df_sorted["能力スコア"].values + np.random.normal(loc=0.0, scale=std_dev, size=(NUM_SIMS, num_horses))
+    ability_ranks = np.argsort(np.argsort(-ability_sim_scores, axis=1), axis=1) + 1
+    p_dokuji_place = np.sum(ability_ranks <= 3, axis=0) / NUM_SIMS  # 0.0 ~ 1.0
 
-    df_sorted["勝率(MC)"] = (np.sum(ranks == 1, axis=0) / NUM_SIMS * 100).round(1)
-    df_sorted["複勝率(MC)"] = (np.sum(ranks <= 3, axis=0) / NUM_SIMS * 100).round(1)
-    df_sorted["期待値"] = (df_sorted["単勝オッズ"] * (df_sorted["勝率(MC)"] / 100.0)).round(2)
+    # 2. オッズ値を使った市場複勝率 (P_市場,i)
+    odds_vals = df_sorted["単勝オッズ"].astype(float).values
+    raw_market_win = np.array(calc_support_rates(odds_vals.tolist()), dtype=float)
+    p_shijo_place = calc_market_place_probs(raw_market_win)
+
+    # 3. 対数線形統合 S_i = alpha * ln(P_独自,i) + beta * ln(P_市場,i)
+    eps = 1e-9
+    p_dokuji_clipped = np.clip(p_dokuji_place, eps, 1.0)
+    p_shijo_clipped = np.clip(p_shijo_place, eps, 1.0)
+    s_i = alpha_val * np.log(p_dokuji_clipped) + beta_val * np.log(p_shijo_clipped)
+
+    # 4. ソフトマックス P_soft,i = exp(S_i) / sum_j exp(S_j) を複勝枠数（最大3頭）スケールへ変換
+    exp_s = np.exp(s_i - np.max(s_i))
+    p_soft = exp_s / np.sum(exp_s)
+    place_slots = float(min(3, num_horses))
+    p_saishu_place = np.clip(p_soft * place_slots, 0.0, 1.0)
+
+    # 合成値ベースのMC（期待値・1,2番人気同時確率などの既存指標用）
+    np.random.seed(42)
+    sim_scores = df_sorted["合成値"].values + np.random.normal(loc=0.0, scale=std_dev, size=(NUM_SIMS, num_horses))
+    ranks = np.argsort(np.argsort(-sim_scores, axis=1), axis=1) + 1
+    win_prob_mc = np.sum(ranks == 1, axis=0) / NUM_SIMS
+
+    df_sorted["独自複勝率"] = (p_dokuji_place * 100.0).round(1)
+    df_sorted["市場複勝率"] = (p_shijo_place * 100.0).round(1)
+    df_sorted["統合スコアS"] = np.round(s_i, 4)
+    df_sorted["最終複勝率"] = (p_saishu_place * 100.0).round(1)
+    df_sorted["勝率(MC)"] = (win_prob_mc * 100.0).round(1)
+    df_sorted["複勝率(MC)"] = df_sorted["最終複勝率"]
+    df_sorted["期待値"] = (df_sorted["単勝オッズ"] * win_prob_mc).round(2)
+
+    # 最終ランキング表示のために最終複勝率降順（同率時は単勝オッズ昇順）で並び替え
+    df_sorted = df_sorted.sort_values(by=["最終複勝率", "単勝オッズ", "馬番"], ascending=[False, True, True]).reset_index(drop=True)
 
     sorted_by_odds = df_sorted.sort_values(by="単勝オッズ").reset_index(drop=True)
     if len(sorted_by_odds) >= 2:
@@ -623,7 +703,6 @@ def run_pipeline(df, race_info, good_horses=None, bad_horses=None, is_simple=Fal
             next_o = sorted_by_odds.iloc[i+1]["単勝オッズ"]
             if curr_o > 0 and (next_o / curr_o) >= 2.0:
                 odds_fault_nums.append(str(sorted_by_odds.iloc[i]["馬番"]))
-                # 5番人気以下（0-indexed で i >= 4）でオッズ断層が発生した場合、その下の馬を買い目からカット
                 if i >= 4:
                     for j in range(i + 1, len(sorted_by_odds)):
                         cut_horses_by_fault.add(sorted_by_odds.iloc[j]["馬番"])
@@ -742,18 +821,38 @@ def run_pipeline(df, race_info, good_horses=None, bad_horses=None, is_simple=Fal
 
     phase6_lines = [
         "#### ■ PHASE 6：最終ランキングと買い目\n",
-        f"#### 1. レース情報\n",#[{race_name} / {track}{race_no}R / {surface} / {distance}m]",
+        f"#### 1. レース情報\n",
         f"\n* **荒れ度分析（スコア判定）**:\n{analysis_table_md}",
+        f"\n* **複勝率統合パラメータ**: α={alpha_val:.2f}, β={beta_val:.2f}（S_i = α·ln(P_独自,i) + β·ln(P_市場,i)）\n",
         f"\n**【レース判定結果】**：{race_pattern}（{odds_condition} / {active_matrix_pattern}）\n"
         f"\n**【{purchase_verdict}】**（{pattern_desc}）\n"
         f"\n※判定基準：堅＜30, 並＜50, 小荒＜60, 中荒＜70, 荒≧70"
     ]
 
-    phase6_lines.append("\n#### 2. 最終ランキング\n| 順位 | 馬 | オッズ | 3着内率 | 合成値(順位) | オッズ(順位) | 能力(順位) | 勝率 | 複勝率 | 期待値 | 位置 | 走数 |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |")
+    phase6_lines.append(
+        "\n#### 2. 最終ランキング\n"
+        "| 順位 | 馬 | オッズ | 3着内率 | 合成値(順位) | オッズ(順位) | 能力(順位) | 独自複勝率 | 市場複勝率 | 最終複勝率 | 勝率 | 期待値 | 位置 | 走数 |\n"
+        "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |"
+    )
 
     for idx, r in df_sorted.iterrows():
         prefix = "**" if r["馬番"] in selected_horse_numbers else ""
-        phase6_lines.append(f"| {prefix}{idx + 1}{prefix} | {prefix}{r['馬番']} {r['馬名']}{prefix} | {prefix}{r['単勝オッズ']}倍{prefix} | {prefix}{r['3着内率(4走)']:.1f}%{prefix} | {prefix}{r['合成値']:.2f} ({r['合成順位']}位){prefix} | {prefix}{r['オッズスコア']:.1f} ({r['オッズ順位']}位){prefix} | {prefix}{r['能力スコア']:.1f} ({r['能力順位']}位){prefix} | {prefix}{r['勝率(MC)']:.1f}%{prefix} | {prefix}{r['複勝率(MC)']:.1f}%{prefix} | {prefix}{r['期待値']:.2f}{prefix} | {prefix}{r.get('位置取り', '差')}{prefix} | {prefix}{r.get('走数', 0)}{prefix} |")
+        phase6_lines.append(
+            f"| {prefix}{idx + 1}{prefix} "
+            f"| {prefix}{r['馬番']} {r['馬名']}{prefix} "
+            f"| {prefix}{r['単勝オッズ']}倍{prefix} "
+            f"| {prefix}{r['3着内率(4走)']:.1f}%{prefix} "
+            f"| {prefix}{r['合成値']:.2f} ({r['合成順位']}位){prefix} "
+            f"| {prefix}{r['オッズスコア']:.1f} ({r['オッズ順位']}位){prefix} "
+            f"| {prefix}{r['能力スコア']:.1f} ({r['能力順位']}位){prefix} "
+            f"| {prefix}{r['独自複勝率']:.1f}%{prefix} "
+            f"| {prefix}{r['市場複勝率']:.1f}%{prefix} "
+            f"| {prefix}{r['最終複勝率']:.1f}%{prefix} "
+            f"| {prefix}{r['勝率(MC)']:.1f}%{prefix} "
+            f"| {prefix}{r['期待値']:.2f}{prefix} "
+            f"| {prefix}{r.get('位置取り', '差')}{prefix} "
+            f"| {prefix}{r.get('走数', 0)}{prefix} |"
+        )
 
     phase6_lines.extend([
         f"\n#### 3. 買い目判定（会場: {track}{race_no}R / {surface} / {distance}m{handicap_suffix}）\n",
