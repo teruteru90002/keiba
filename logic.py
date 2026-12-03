@@ -219,10 +219,8 @@ def calc_market_place_probs(win_probs: np.ndarray) -> np.ndarray:
     place_probs = np.zeros(n, dtype=float)
 
     for i in range(n):
-        # 1着になる確率
         p1 = p[i]
 
-        # 2着になる確率: sum_{j != i} P(jが1着) * P(iが2着 | jが1着)
         p2 = 0.0
         for j in range(n):
             if j == i:
@@ -231,7 +229,6 @@ def calc_market_place_probs(win_probs: np.ndarray) -> np.ndarray:
             if rem_j > 1e-12:
                 p2 += p[j] * (p[i] / rem_j)
 
-        # 3着になる確率: sum_{j != i} sum_{k != i, j} P(jが1着) * P(kが2着 | j) * P(iが3着 | j, k)
         p3 = 0.0
         for j in range(n):
             if j == i:
@@ -479,10 +476,11 @@ def run_pipeline(df, race_info, good_horses=None, bad_horses=None, is_simple=Fal
     handicap_suffix = " / ハンデ" if is_handicap else ""
     
     param = PARAMS.get(track, PARAMS.get("東京", {"Odds_W": 0.70, "Ability_W": 0.30}))
-    odds_w, ability_w = param.get("Odds_W", 0.70), param.get("Ability_W", 0.30)
+    odds_w, ability_w = float(param.get("Odds_W", 0.70)), float(param.get("Ability_W", 0.30))
 
-    alpha_val = float(alpha) if alpha is not None else float(param.get("alpha", race_info.get("alpha", 1.0)))
-    beta_val = float(beta) if beta is not None else float(param.get("beta", race_info.get("beta", 1.0)))
+    # PARAMSの割合（Ability_W=α, Odds_W=β）を統合重みに使用
+    alpha_val = float(alpha) if alpha is not None else ability_w
+    beta_val = float(beta) if beta is not None else odds_w
 
     avg_weight = df_target["斤量"].mean()
 
@@ -650,7 +648,7 @@ def run_pipeline(df, race_info, good_horses=None, bad_horses=None, is_simple=Fal
     raw_market_win = np.array(calc_support_rates(odds_vals.tolist()), dtype=float)
     p_shijo_place = calc_market_place_probs(raw_market_win)
 
-    # 3. 対数線形統合 S_i = alpha * ln(P_独自,i) + beta * ln(P_市場,i)
+    # 3. PARAMS割合（α=Ability_W, β=Odds_W）による対数線形統合 S_i = α * ln(P_独自,i) + β * ln(P_市場,i)
     eps = 1e-9
     p_dokuji_clipped = np.clip(p_dokuji_place, eps, 1.0)
     p_shijo_clipped = np.clip(p_shijo_place, eps, 1.0)
@@ -823,7 +821,7 @@ def run_pipeline(df, race_info, good_horses=None, bad_horses=None, is_simple=Fal
         "#### ■ PHASE 6：最終ランキングと買い目\n",
         f"#### 1. レース情報\n",
         f"\n* **荒れ度分析（スコア判定）**:\n{analysis_table_md}",
-        f"\n* **複勝率統合パラメータ**: α={alpha_val:.2f}, β={beta_val:.2f}（S_i = α·ln(P_独自,i) + β·ln(P_市場,i)）\n",
+        f"\n* **複勝率統合パラメータ（PARAMS）**: α(Ability_W)={alpha_val:.2f}, β(Odds_W)={beta_val:.2f}（S_i = α·ln(P_独自,i) + β·ln(P_市場,i)）\n",
         f"\n**【レース判定結果】**：{race_pattern}（{odds_condition} / {active_matrix_pattern}）\n"
         f"\n**【{purchase_verdict}】**（{pattern_desc}）\n"
         f"\n※判定基準：堅＜30, 並＜50, 小荒＜60, 中荒＜70, 荒≧70"
