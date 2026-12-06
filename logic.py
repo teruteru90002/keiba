@@ -597,13 +597,7 @@ def run_pipeline(df, race_info, good_horses=None, bad_horses=None, is_simple=Fal
 
     df_sorted["勝率(MC)"] = (np.sum(ranks == 1, axis=0) / NUM_SIMS * 100).round(1)
     df_sorted["複勝率(MC)"] = (np.sum(ranks <= 3, axis=0) / NUM_SIMS * 100).round(1)
-
-    # 複勝率の逆数（100 / 複勝率(MC)）をフェア複勝オッズの基準とし、市場推定複勝オッズとの比率（1.0基準）で想定複勝期待値を算出
-    fukusho_prob = df_sorted["複勝率(MC)"].astype(float)
-    fair_fukusho_odds = np.where(fukusho_prob > 0, 100.0 / fukusho_prob, np.inf)
-    market_est_fukusho_odds = np.maximum(1.0, 1.0 + (df_sorted["単勝オッズ"].astype(float) - 1.0) / 3.5)
-    df_sorted["フェア複勝オッズ"] = np.where(np.isfinite(fair_fukusho_odds), np.round(fair_fukusho_odds, 2), 0.0)
-    df_sorted["期待値"] = np.where(np.isfinite(fair_fukusho_odds), market_est_fukusho_odds / fair_fukusho_odds, 0.0).round(2)
+    df_sorted["期待値"] = (df_sorted["単勝オッズ"] * (df_sorted["勝率(MC)"] / 100.0)).round(2)
 
     sorted_by_odds = df_sorted.sort_values(by="単勝オッズ").reset_index(drop=True)
     if len(sorted_by_odds) >= 2:
