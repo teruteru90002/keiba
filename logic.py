@@ -356,7 +356,7 @@ ODDS_MATRIX = {
     "並":   {4: "❌～20倍 3点",   5: "⭕～40倍 5点",   6: "⭕～40倍 7点",   7: "⭕～40倍 10点",  8: "⚠️～50倍 15点", 9: "❌～60倍 18点"},
     "小荒": {4: "❌～20倍 3点",   5: "⭕～40倍 5点",   6: "⭕～40倍 7点",   7: "⭕～40倍 10点",  8: "⚠️～50倍 15点", 9: "❌～60倍 18点"},
     "中荒": {4: "❌～20倍 5点",   5: "⚠️～50倍 7点",  6: "⭕～50倍 10点",  7: "⭕～70倍 15点",  8: "⚠️～80倍 20点", 9: "❌～100倍 20点"},
-    "大荒": {4: "❌～20倍 5点",   5: "⚠️～50倍 7点",  6: "⚠️～80倍 10点",  7: "⚠️～80倍 15点",  8: "⚠️～80倍 20点",   9: "❌～120倍 20点"},
+    "大荒": {4: "❌～20倍 5点",   5: "⚠️～50倍 7点",  6: "⚠️～80倍 10点", 7: "⚠️～80倍 15点", 8: "⚠️～80倍 20点",   9: "❌～120倍 20点"},
 }
 
 ODDS_MATRIX_OTHER = {
@@ -616,17 +616,12 @@ def run_pipeline(df, race_info, good_horses=None, bad_horses=None, is_simple=Fal
         both_out_top3_prob = 0.0
 
     odds_fault_nums = []
-    cut_horses_by_fault = set()
     if len(sorted_by_odds) >= 2:
         for i in range(len(sorted_by_odds) - 1):
             curr_o = sorted_by_odds.iloc[i]["単勝オッズ"]
             next_o = sorted_by_odds.iloc[i+1]["単勝オッズ"]
             if curr_o > 0 and (next_o / curr_o) >= 2.0:
                 odds_fault_nums.append(str(sorted_by_odds.iloc[i]["馬番"]))
-                # 5番人気以下（0-indexed で i >= 4）でオッズ断層が発生した場合、その下の馬を買い目からカット
-                if i >= 4:
-                    for j in range(i + 1, len(sorted_by_odds)):
-                        cut_horses_by_fault.add(sorted_by_odds.iloc[j]["馬番"])
     odds_fault_str = ", ".join(odds_fault_nums) if odds_fault_nums else "なし"
 
     PATTERN_DESCS = {
@@ -667,7 +662,7 @@ def run_pipeline(df, race_info, good_horses=None, bad_horses=None, is_simple=Fal
     else:
         jiku_odds_str = f"{odds_1:.1f}倍,-"
 
-    df_without_jiku = df_sorted[~df_sorted["馬番"].isin(set(jiku_nums) | cut_horses_by_fault)].copy()
+    df_without_jiku = df_sorted[~df_sorted["馬番"].isin(set(jiku_nums))].copy()
     
     # 相手候補の選定条件：荒れ度に関係なく 複勝率(MC) >= 15.0% AND 単勝オッズ < 30.0倍
     aite_cond = (df_without_jiku["複勝率(MC)"] >= 15.0) & (df_without_jiku["単勝オッズ"] < 30.0)
@@ -678,12 +673,12 @@ def run_pipeline(df, race_info, good_horses=None, bad_horses=None, is_simple=Fal
 
     if not is_single_jiku and len(sorted_by_odds) >= 2:
         aite_list_1 = base_aite_list.copy()
-        if fav2_num not in aite_list_1 and fav2_num not in cut_horses_by_fault:
+        if fav2_num not in aite_list_1:
             aite_list_1.append(fav2_num)
         aite_list_1 = sorted(aite_list_1, key=lambda h: df_sorted[df_sorted["馬番"] == h]["単勝オッズ"].values[0] if not df_sorted[df_sorted["馬番"] == h].empty else 999.0)
 
         aite_list_2 = base_aite_list.copy()
-        if fav1_num not in aite_list_2 and fav1_num not in cut_horses_by_fault:
+        if fav1_num not in aite_list_2:
             aite_list_2.append(fav1_num)
         aite_list_2 = sorted(aite_list_2, key=lambda h: df_sorted[df_sorted["馬番"] == h]["単勝オッズ"].values[0] if not df_sorted[df_sorted["馬番"] == h].empty else 999.0)
     else:
