@@ -600,20 +600,6 @@ def run_pipeline(df, race_info, good_horses=None, bad_horses=None, is_simple=Fal
     df_sorted["期待値"] = (df_sorted["単勝オッズ"] * (df_sorted["勝率(MC)"] / 100.0)).round(2)
 
     sorted_by_odds = df_sorted.sort_values(by="単勝オッズ").reset_index(drop=True)
-    if len(sorted_by_odds) >= 2:
-        fav1_num = sorted_by_odds.iloc[0]["馬番"]
-        fav2_num = sorted_by_odds.iloc[1]["馬番"]
-        fav1_idx = df_sorted[df_sorted["馬番"] == fav1_num].index[0]
-        fav2_idx = df_sorted[df_sorted["馬番"] == fav2_num].index[0]
-        
-        both_top3_count = np.sum((ranks[:, fav1_idx] <= 3) & (ranks[:, fav2_idx] <= 3))
-        both_top3_prob = (both_top3_count / NUM_SIMS) * 100
-        
-        both_out_top3_count = np.sum((ranks[:, fav1_idx] > 3) & (ranks[:, fav2_idx] > 3))
-        both_out_top3_prob = (both_out_top3_count / NUM_SIMS) * 100
-    else:
-        both_top3_prob = 0.0
-        both_out_top3_prob = 0.0
 
     odds_fault_nums = []
     if len(sorted_by_odds) >= 2:
@@ -757,8 +743,6 @@ def run_pipeline(df, race_info, good_horses=None, bad_horses=None, is_simple=Fal
         f"* **レース判定結果**：{race_pattern}（{odds_condition}）",
         f"* **単勝10倍未満の頭数**：{under_10_count}頭",
         f"* **単勝30倍未満の頭数**：{under_30_count}頭",
-        f"* **1,2番人気 同時3着内確率**：{both_top3_prob:.1f}%",
-        f"* **1,2番人気 同時3着外確率**：{both_out_top3_prob:.1f}%",
         f"* **オッズ断層**：{odds_fault_str} \n"
     ])
     phase6_lines.extend(buying_lines)
