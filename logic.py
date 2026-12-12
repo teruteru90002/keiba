@@ -641,20 +641,13 @@ def run_pipeline(df, race_info, good_horses=None, bad_horses=None, is_simple=Fal
     # 最終ランキング表示のために単勝オッズ昇順に並び替え
     df_sorted = df_sorted.sort_values(by="単勝オッズ", ascending=True).reset_index(drop=True)
 
-    TRACK_STD_DEV = {"東京": 15.0, "京都": 15.0, "阪神": 15.0, "中山": 18.0, "中京": 18.0, "新潟": 20.0, "福島": 20.0, "函館": 20.0, "札幌": 20.0, "小倉": 20.0}
-    NUM_SIMS = 10000
-
-    np.random.seed(42)
-    sim_scores = df_sorted["合成値"].values + np.random.normal(loc=0.0, scale=TRACK_STD_DEV.get(track, 15.0), size=(NUM_SIMS, len(df_sorted)))
-    ranks = np.argsort(np.argsort(-sim_scores, axis=1), axis=1) + 1
-
-    df_sorted["勝率(MC)"] = (np.sum(ranks == 1, axis=0) / NUM_SIMS * 100).round(1)
-
-    # ハーヴィルの式で複勝率を算出
+    # ハーヴィルの式（単勝オッズからの推定勝率 P_i と 3着以内確率 P_1 + P_2 + P_3）で算出
     odds_for_harville = [float(o) if pd.notna(o) and float(o) > 0 else 0.0 for o in df_sorted["単勝オッズ"]]
+    harville_win_probs = calc_support_rates(odds_for_harville)
     harville_place_probs = calc_harville_place_rates(odds_for_harville)
-    df_sorted["複勝率(MC)"] = [round(p * 100.0, 1) for p in harville_place_probs]
 
+    df_sorted["勝率(MC)"] = [round(p * 100.0, 1) for p in harville_win_probs]
+    df_sorted["複勝率(MC)"] = [round(p * 100.0, 1) for p in harville_place_probs]
     df_sorted["期待値"] = (df_sorted["単勝オッズ"] * (df_sorted["勝率(MC)"] / 100.0)).round(2)
 
     sorted_by_odds = df_sorted.sort_values(by="単勝オッズ").reset_index(drop=True)
