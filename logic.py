@@ -257,6 +257,37 @@ def calc_harville_place_rates(odds: List[float]) -> List[float]:
 
     return place_probs
 
+def adjust_place_rates_with_synthesis(
+    base_place_probs: List[float],
+    synthesis_scores: List[float],
+    coef: float = 2.5,
+    max_delta_pct: float = 5.0
+) -> List[float]:
+    """
+    ハーヴィル式で算出した3着以内確率（0.0〜1.0）に対し、
+    レース内の合成値Zスコアに基づく補正（±max_delta_pct%）を加える。
+    """
+    n = len(base_place_probs)
+    if n == 0 or len(synthesis_scores) != n:
+        return base_place_probs
+
+    scores = np.array(synthesis_scores, dtype=float)
+    mean_s = float(np.mean(scores))
+    std_s = float(np.std(scores))
+
+    adjusted = []
+    for prob, s in zip(base_place_probs, scores):
+        base_pct = prob * 100.0
+        if std_s > 1e-9:
+            z = (float(s) - mean_s) / std_s
+            delta_pct = max(-max_delta_pct, min(max_delta_pct, z * coef))
+        else:
+            delta_pct = 0.0
+        adj_pct = max(0.0, min(100.0, base_pct + delta_pct))
+        adjusted.append(adj_pct / 100.0)
+
+    return adjusted
+
 def calculate_race_features(odds: List[float]) -> Dict:
     odds = sorted(odds)
     if len(odds) < 5:
@@ -641,13 +672,19 @@ def run_pipeline(df, race_info, good_horses=None, bad_horses=None, is_simple=Fal
     # 最終ランキング表示のために単勝オッズ昇順に並び替え
     df_sorted = df_sorted.sort_values(by="単勝オッズ", ascending=True).reset_index(drop=True)
 
-    # ハーヴィルの式（単勝オッズからの推定勝率 P_i と 3着以内確率 P_1 + P_2 + P_3）で算出
+    # ハーヴィルの式（単勝オッズからの推定勝率 P_i と 3着以内確率 P_1 + P_2 + P_3）で算出＋合成値補正
     odds_for_harville = [float(o) if pd.notna(o) and float(o) > 0 else 0.0 for o in df_sorted["単勝オッズ"]]
     harville_win_probs = calc_support_rates(odds_for_harville)
     harville_place_probs = calc_harville_place_rates(odds_for_harville)
+    adjusted_place_probs = adjust_place_rates_with_synthesis(
+        harville_place_probs,
+        df_sorted["合成値"].tolist(),
+        coef=2.5,
+        max_delta_pct=5.0
+    )
 
     df_sorted["勝率(MC)"] = [round(p * 100.0, 1) for p in harville_win_probs]
-    df_sorted["複勝率(MC)"] = [round(p * 100.0, 1) for p in harville_place_probs]
+    df_sorted["複勝率(MC)"] = [round(p * 100.0, 1) for p in adjusted_place_probs]
     df_sorted["期待値"] = (df_sorted["単勝オッズ"] * (df_sorted["勝率(MC)"] / 100.0)).round(2)
 
     sorted_by_odds = df_sorted.sort_values(by="単勝オッズ").reset_index(drop=True)
