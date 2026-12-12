@@ -204,6 +204,59 @@ def calc_support_rates(odds: List[float]) -> List[float]:
         return [0.0 for _ in odds]
     return [x / total for x in inverse]
 
+def calc_harville_place_rates(odds: List[float]) -> List[float]:
+    """
+    ハーヴィルの式により各馬の3着以内確率（0.0〜1.0）を計算する。
+    """
+    n = len(odds)
+    if n == 0:
+        return []
+
+    win_probs = calc_support_rates(odds)
+    if n == 1:
+        return [min(1.0, win_probs[0])]
+
+    place_probs = [0.0] * n
+    eps = 1e-12
+
+    for a in range(n):
+        p_a = win_probs[a]
+        if p_a <= 0.0:
+            place_probs[a] = 0.0
+            continue
+
+        # 1着確率: P1(A) = P_A
+        p1 = p_a
+
+        # 2着確率: P2(A) = sum_{j != A} P_j * (P_A / (1 - P_j))
+        p2 = 0.0
+        for j in range(n):
+            if j == a:
+                continue
+            denom_j = 1.0 - win_probs[j]
+            if denom_j > eps:
+                p2 += win_probs[j] * (p_a / denom_j)
+
+        # 3着確率: P3(A) = sum_{j != A} sum_{k != A, j} P_j * (P_k / (1 - P_j)) * (P_A / (1 - P_j - P_k))
+        p3 = 0.0
+        if n >= 3:
+            for j in range(n):
+                if j == a:
+                    continue
+                denom_j = 1.0 - win_probs[j]
+                if denom_j <= eps:
+                    continue
+                for k in range(n):
+                    if k == a or k == j:
+                        continue
+                    denom_jk = 1.0 - win_probs[j] - win_probs[k]
+                    if denom_jk > eps:
+                        p3 += win_probs[j] * (win_probs[k] / denom_j) * (p_a / denom_jk)
+
+        place_probs[a] = min(1.0, max(0.0, p1 + p2 + p3))
+
+    return place_probs
+
 def calculate_race_features(odds: List[float]) -> Dict:
     odds = sorted(odds)
     if len(odds) < 5:
@@ -596,7 +649,12 @@ def run_pipeline(df, race_info, good_horses=None, bad_horses=None, is_simple=Fal
     ranks = np.argsort(np.argsort(-sim_scores, axis=1), axis=1) + 1
 
     df_sorted["勝率(MC)"] = (np.sum(ranks == 1, axis=0) / NUM_SIMS * 100).round(1)
-    df_sorted["複勝率(MC)"] = (np.sum(ranks <= 3, axis=0) / NUM_SIMS * 100).round(1)
+
+    # ハーヴィルの式で複勝率を算出
+    odds_for_harville = [float(o) if pd.notna(o) and float(o) > 0 else 0.0 for o in df_sorted["単勝オッズ"]]
+    harville_place_probs = calc_harville_place_rates(odds_for_harville)
+    df_sorted["複勝率(MC)"] = [round(p * 100.0, 1) for p in harville_place_probs]
+
     df_sorted["期待値"] = (df_sorted["単勝オッズ"] * (df_sorted["勝率(MC)"] / 100.0)).round(2)
 
     sorted_by_odds = df_sorted.sort_values(by="単勝オッズ").reset_index(drop=True)
