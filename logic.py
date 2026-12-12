@@ -204,6 +204,33 @@ def calc_support_rates(odds: List[float]) -> List[float]:
         return [0.0 for _ in odds]
     return [x / total for x in inverse]
 
+def adjust_win_rates_with_synthesis_rank(
+    base_win_probs: List[float],
+    synthesis_ranks: List[int],
+    gamma: float = 0.30
+) -> List[float]:
+    """
+    単勝オッズから算出した推定勝率（0.0〜1.0）に対し、
+    合成順位の相対位置に応じた重み補正を掛けて再正規化する。
+    """
+    n = len(base_win_probs)
+    if n <= 1 or len(synthesis_ranks) != n:
+        return base_win_probs
+
+    mean_rank = (n + 1) / 2.0
+    denom = max(1.0, float(n - 1))
+
+    weighted_probs = []
+    for prob, rank in zip(base_win_probs, synthesis_ranks):
+        rel_pos = (mean_rank - float(rank)) / denom  # 上位ほど正、下位ほど負（-0.5〜+0.5）
+        multiplier = max(0.1, 1.0 + gamma * rel_pos)
+        weighted_probs.append(prob * multiplier)
+
+    total = sum(weighted_probs)
+    if total <= 0.0:
+        return base_win_probs
+    return [p / total for p in weighted_probs]
+
 def calc_harville_place_rates(odds: List[float]) -> List[float]:
     """
     ハーヴィルの式により各馬の3着以内確率（0.0〜1.0）を計算する。
@@ -445,7 +472,7 @@ ODDS_MATRIX = {
 
 ODDS_MATRIX_OTHER = {
     "堅":   {4: "🔴～20倍 3点",   5: "🟡～20倍 3点",  6: "🟡～30倍 5点",   7: "🟡～30倍 5点", 8: "🟡～40倍 6点",  9: "🔴～40倍 6点"},
-    "並":   {4: "🔴～20倍 3点",   5: "🟢～40倍 6点",   6: "🟢～40倍 6点",  7: "🟢～40倍 6点",  8: "🟡～50倍 7点",  9: "🔴～70倍 10点"},
+    "並":   {4: "🔴～20倍 3点",   5: "🟢～40倍 6点",   6: "🟢～50倍 7点",  7: "🟢～50倍 7点",  8: "🟡～50倍 7点",  9: "🔴～70倍 10点"},
     "小荒": {4: "🔴～20倍 3点",   5: "🟢～40倍 6点",   6: "🟢～50倍 7点",  7: "🟢～50倍 7点",  8: "🟡～60倍 8点",  9: "🔴～60倍 8点"},
     "中荒": {4: "🔴～30倍 3点",   5: "🟡～50倍 7点",  6: "🟢～50倍 7点",  7: "🟢～80倍 10点",  8: "🟡～80倍 10点",  9: "🔴～100倍 15点"},
     "大荒": {4: "🔴～30倍 3点",   5: "🟡～50倍 7点",  6: "🟡～60倍 8点", 7: "🟡～80倍 10点", 8: "🟡～120倍 15点", 9: "🔴～150倍 15点"},
@@ -672,9 +699,15 @@ def run_pipeline(df, race_info, good_horses=None, bad_horses=None, is_simple=Fal
     # 最終ランキング表示のために単勝オッズ昇順に並び替え
     df_sorted = df_sorted.sort_values(by="単勝オッズ", ascending=True).reset_index(drop=True)
 
-    # ハーヴィルの式（単勝オッズからの推定勝率 P_i と 3着以内確率 P_1 + P_2 + P_3）で算出＋合成値補正
+    # ハーヴィルの式（単勝オッズからの推定勝率 P_i に合成順位補正、複勝率 P_1 + P_2 + P_3 に合成値補正）で算出
     odds_for_harville = [float(o) if pd.notna(o) and float(o) > 0 else 0.0 for o in df_sorted["単勝オッズ"]]
-    harville_win_probs = calc_support_rates(odds_for_harville)
+    base_win_probs = calc_support_rates(odds_for_harville)
+    adjusted_win_probs = adjust_win_rates_with_synthesis_rank(
+        base_win_probs,
+        df_sorted["合成順位"].tolist(),
+        gamma=0.30
+    )
+
     harville_place_probs = calc_harville_place_rates(odds_for_harville)
     adjusted_place_probs = adjust_place_rates_with_synthesis(
         harville_place_probs,
@@ -683,7 +716,7 @@ def run_pipeline(df, race_info, good_horses=None, bad_horses=None, is_simple=Fal
         max_delta_pct=5.0
     )
 
-    df_sorted["勝率(MC)"] = [round(p * 100.0, 1) for p in harville_win_probs]
+    df_sorted["勝率(MC)"] = [round(p * 100.0, 1) for p in adjusted_win_probs]
     df_sorted["複勝率(MC)"] = [round(p * 100.0, 1) for p in adjusted_place_probs]
     df_sorted["期待値"] = (df_sorted["単勝オッズ"] * (df_sorted["勝率(MC)"] / 100.0)).round(2)
 
