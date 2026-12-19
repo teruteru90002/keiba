@@ -820,21 +820,32 @@ def run_pipeline(df, race_info, good_horses=None, bad_horses=None, is_simple=Fal
 
     def format_input_bet_line(jiku_num, aite_list):
         if not aite_list:
-            return f"{jiku_num}-該当なし（0点）"
+            return f"{jiku_num}-該当なし（0点/0点）"
         aite_1 = aite_list[:4]
-        aite_1_set = set(aite_1)
-        aite_2_only = [h for h in aite_list[4:] if h not in aite_1_set]
+        aite_2 = aite_list[4:]
+        n_total = len(aite_list)
         n_1 = len(aite_1)
-        n_2_only = len(aite_2_only)
+        n_2 = len(aite_2)
+
+        # 1頭軸流しの点数: C(n_total, 2)
+        p_nagashi = (n_total * (n_total - 1)) // 2 if n_total >= 2 else 0
 
         # 3連複フォーメーション（1列目: 軸 / 2列目: 相手1 / 3列目: 相手1＋相手2）の重複除外点数
-        p_form = (n_1 * (n_1 - 1)) // 2 + n_1 * n_2_only if n_1 >= 1 else 0
+        col1 = {jiku_num}
+        col2 = set(aite_1)
+        col3 = set(aite_1) | set(aite_2)
+        combos = set()
+        for h2 in col2:
+            for h3 in col3:
+                if len({jiku_num, h2, h3}) == 3:
+                    combos.add(tuple(sorted((jiku_num, h2, h3))))
+        p_form = len(combos)
 
         aite_1_str = ",".join(map(str, aite_1))
-        aite_2_str = ",".join(map(str, aite_list[4:]))
+        aite_2_str = ",".join(map(str, aite_2))
         if aite_2_str:
-            return f"{jiku_num}-{aite_1_str}-{aite_2_str}（{p_form}点）"
-        return f"{jiku_num}-{aite_1_str}（{p_form}点）"
+            return f"{jiku_num}-{aite_1_str}-{aite_2_str}（{p_nagashi}点/{p_form}点）"
+        return f"{jiku_num}-{aite_1_str}（{p_nagashi}点/{p_form}点）"
 
     if is_single_jiku:
         bet_line_1 = format_input_bet_line(jiku_1_num, aite_list_1)
