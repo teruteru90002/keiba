@@ -796,7 +796,6 @@ def run_pipeline(df, race_info, good_horses=None, bad_horses=None, is_simple=Fal
     selected_horse_numbers = set(jiku_nums) | set(aite_list_1) | set(aite_list_2)
 
     n_aite_1 = len(aite_list_1)
-    p_1 = (n_aite_1 * (n_aite_1 - 1)) // 2 if n_aite_1 >= 2 else 0
 
     aite_nums_str = f"{', '.join([str(h) for h in aite_list_1])}（{n_aite_1}頭）" if aite_list_1 else "該当なし"
 
@@ -821,12 +820,23 @@ def run_pipeline(df, race_info, good_horses=None, bad_horses=None, is_simple=Fal
 
     def format_input_bet_line(jiku_num, aite_list):
         if not aite_list:
-            return f"{jiku_num}-該当なし"
-        top5_str = ",".join(map(str, aite_list[:5]))
-        rest_str = ",".join(map(str, aite_list[5:]))
+            return f"{jiku_num}-該当なし（0点/0点）"
+        top5 = aite_list[:5]
+        rest = aite_list[5:]
+        n_total = len(aite_list)
+        n_top5 = len(top5)
+        n_rest = len(rest)
+
+        # 1頭軸流しの点数
+        p_nagashi = (n_total * (n_total - 1)) // 2 if n_total >= 2 else 0
+        # フォーメーション（1頭 - 上位5頭 - 残り）の点数
+        p_form = n_top5 * n_rest if n_rest > 0 else (n_top5 * (n_top5 - 1)) // 2
+
+        top5_str = ",".join(map(str, top5))
+        rest_str = ",".join(map(str, rest))
         if rest_str:
-            return f"{jiku_num}-{top5_str}-{rest_str}"
-        return f"{jiku_num}-{top5_str}"
+            return f"{jiku_num}-{top5_str}-{rest_str}（{p_nagashi}点/{p_form}点）"
+        return f"{jiku_num}-{top5_str}（{p_nagashi}点/{p_form}点）"
 
     if is_single_jiku:
         bet_line_1 = format_input_bet_line(jiku_1_num, aite_list_1)
@@ -835,11 +845,9 @@ def run_pipeline(df, race_info, good_horses=None, bad_horses=None, is_simple=Fal
             f"軸候補 ：{jiku_display_str}({jiku_odds_str})  ",
             f"相手候補：{aite_nums_str}",
             "\n#### 4. 入力用買い目\n",
-            f"* 1番人気軸：{bet_line_1}（{p_1}点）"
+            f"* 1番人気軸：{bet_line_1}"
         ]
     else:
-        n_aite_2 = len(aite_list_2)
-        p_2 = (n_aite_2 * (n_aite_2 - 1)) // 2 if n_aite_2 >= 2 else 0
         bet_line_1 = format_input_bet_line(jiku_1_num, aite_list_1)
         bet_line_2 = format_input_bet_line(jiku_2_num, aite_list_2)
 
@@ -848,8 +856,8 @@ def run_pipeline(df, race_info, good_horses=None, bad_horses=None, is_simple=Fal
             f"軸候補 ：{jiku_display_str}({jiku_odds_str})  ",
             f"相手候補：{aite_nums_str}",
             "\n#### 4. 入力用買い目\n",
-            f"* 1番人気軸：{bet_line_1}（{p_1}点）",
-            f"* 2番人気軸：{bet_line_2}（{p_2}点）",
+            f"* 1番人気軸：{bet_line_1}",
+            f"* 2番人気軸：{bet_line_2}",
         ]
 
     phase6_lines = [
