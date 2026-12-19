@@ -821,22 +821,22 @@ def run_pipeline(df, race_info, good_horses=None, bad_horses=None, is_simple=Fal
     def format_input_bet_line(jiku_num, aite_list):
         if not aite_list:
             return f"{jiku_num}-該当なし（0点/0点）"
-        top5 = aite_list[:5]
-        rest = aite_list[5:]
+        top4 = aite_list[:4]
+        rest = aite_list[4:]
         n_total = len(aite_list)
-        n_top5 = len(top5)
+        n_top4 = len(top4)
         n_rest = len(rest)
 
         # 1頭軸流しの点数
         p_nagashi = (n_total * (n_total - 1)) // 2 if n_total >= 2 else 0
-        # フォーメーション（1頭 - 上位5頭 - 残り）の点数
-        p_form = n_top5 * n_rest if n_rest > 0 else (n_top5 * (n_top5 - 1)) // 2
+        # フォーメーション（1頭 - 上位4頭 - 残り）の点数
+        p_form = n_top4 * n_rest if n_rest > 0 else (n_top4 * (n_top4 - 1)) // 2
 
-        top5_str = ",".join(map(str, top5))
+        top4_str = ",".join(map(str, top4))
         rest_str = ",".join(map(str, rest))
         if rest_str:
-            return f"{jiku_num}-{top5_str}-{rest_str}（{p_nagashi}点/{p_form}点）"
-        return f"{jiku_num}-{top5_str}（{p_nagashi}点/{p_form}点）"
+            return f"{jiku_num}-{top4_str}-{rest_str}（{p_nagashi}点/{p_form}点）"
+        return f"{jiku_num}-{top4_str}（{p_nagashi}点/{p_form}点）"
 
     if is_single_jiku:
         bet_line_1 = format_input_bet_line(jiku_1_num, aite_list_1)
