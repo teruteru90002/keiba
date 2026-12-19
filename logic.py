@@ -793,9 +793,6 @@ def run_pipeline(df, race_info, good_horses=None, bad_horses=None, is_simple=Fal
         aite_list_1 = base_aite_list
         aite_list_2 = base_aite_list
 
-    aite_sorted_str_1 = ",".join(map(str, aite_list_1)) if aite_list_1 else "該当なし"
-    aite_sorted_str_2 = ",".join(map(str, aite_list_2)) if aite_list_2 else "該当なし"
-
     selected_horse_numbers = set(jiku_nums) | set(aite_list_1) | set(aite_list_2)
 
     n_aite_1 = len(aite_list_1)
@@ -822,25 +819,37 @@ def run_pipeline(df, race_info, good_horses=None, bad_horses=None, is_simple=Fal
     else:
         analysis_table_md = "\n* **荒れ度分析**: データ不足のため算出不可"
 
+    def format_input_bet_line(jiku_num, aite_list):
+        if not aite_list:
+            return f"{jiku_num}-該当なし"
+        top5_str = ",".join(map(str, aite_list[:5]))
+        rest_str = ",".join(map(str, aite_list[5:]))
+        if rest_str:
+            return f"{jiku_num}-{top5_str}-{rest_str}"
+        return f"{jiku_num}-{top5_str}"
+
     if is_single_jiku:
+        bet_line_1 = format_input_bet_line(jiku_1_num, aite_list_1)
         buying_lines = [
             "**【買い目候補】**  ",
             f"軸候補 ：{jiku_display_str}({jiku_odds_str})  ",
             f"相手候補：{aite_nums_str}",
             "\n#### 4. 入力用買い目\n",
-            f"* 1番人気軸：{jiku_1_num} - {aite_sorted_str_1}（{p_1}点）"
+            f"* 1番人気軸：{bet_line_1}（{p_1}点）"
         ]
     else:
         n_aite_2 = len(aite_list_2)
         p_2 = (n_aite_2 * (n_aite_2 - 1)) // 2 if n_aite_2 >= 2 else 0
+        bet_line_1 = format_input_bet_line(jiku_1_num, aite_list_1)
+        bet_line_2 = format_input_bet_line(jiku_2_num, aite_list_2)
 
         buying_lines = [
             "**【買い目候補】**  ",
             f"軸候補 ：{jiku_display_str}({jiku_odds_str})  ",
             f"相手候補：{aite_nums_str}",
             "\n#### 4. 入力用買い目\n",
-            f"* 1番人気軸：{jiku_1_num} - {aite_sorted_str_1}（{p_1}点）",
-            f"* 2番人気軸：{jiku_2_num} - {aite_sorted_str_2}（{p_2}点）",
+            f"* 1番人気軸：{bet_line_1}（{p_1}点）",
+            f"* 2番人気軸：{bet_line_2}（{p_2}点）",
         ]
 
     phase6_lines = [
