@@ -764,10 +764,7 @@ def run_pipeline(df, race_info, good_horses=None, bad_horses=None, is_simple=Fal
     elif len(sorted_by_odds) >= 2:
         o1 = sorted_by_odds.iloc[0]["単勝オッズ"]
         o2 = sorted_by_odds.iloc[1]["単勝オッズ"]
-    #    ratio_2_1 = o2 / o1 if o1 > 0 else 0.0
-        diff_2_1 = o2 - o1
-    #    jiku_odds_str = f"{o1:.1f}倍 / {o2:.1f}倍    オッズ差{ratio_2_1:.1f}"
-        jiku_odds_str = f"{o1:.1f}倍 / {o2:.1f}倍    オッズ差{diff_2_1:.1f}"
+        jiku_odds_str = f"{o1:.1f}倍 / {o2:.1f}倍"
     else:
         jiku_odds_str = f"{odds_1:.1f}倍,-"
 
@@ -888,12 +885,17 @@ def run_pipeline(df, race_info, good_horses=None, bad_horses=None, is_simple=Fal
 
     odds_1_str = f"{sorted_by_odds.iloc[0]['単勝オッズ']:.1f}倍" if len(sorted_by_odds) >= 1 else "-"
     odds_2_str = f"{sorted_by_odds.iloc[1]['単勝オッズ']:.1f}倍" if len(sorted_by_odds) >= 2 else "-"
+    if len(sorted_by_odds) >= 2:
+        diff_2_1 = sorted_by_odds.iloc[1]["単勝オッズ"] - sorted_by_odds.iloc[0]["単勝オッズ"]
+        jiku_select_str = f"{odds_1_str} / {odds_2_str}\u3000オッズ差{diff_2_1:.1f}"
+    else:
+        jiku_select_str = f"{odds_1_str} / {odds_2_str}"
 
     phase6_lines.extend([
         f"\n#### 3. 買い目判定（会場: {track}{race_no}R / {surface} / {distance}m{handicap_suffix}）\n",
         f"* **判定結果**：【{purchase_verdict}】",
         f"* **レース判定結果**：{race_pattern}（{odds_condition}）",
-        f"* **軸選定**： {odds_1_str} / {odds_2_str}",
+        f"* **軸選定**： {jiku_select_str}",
         f"* **オッズ断層**：{odds_fault_str} \n"
     ])
     phase6_lines.extend(buying_lines)
