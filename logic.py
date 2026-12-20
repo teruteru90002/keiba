@@ -819,21 +819,39 @@ def run_pipeline(df, race_info, good_horses=None, bad_horses=None, is_simple=Fal
 
     def format_input_bet_line(jiku_num, aite_list):
         if not aite_list:
-            return f"{jiku_num}-該当なし（0点）"
-        n_total = len(aite_list)
-        # 1頭軸流しの点数: C(n_total, 2)
-        p_nagashi = (n_total * (n_total - 1)) // 2 if n_total >= 2 else 0
+            return f"{jiku_num}-該当なし"
         aite_str = ",".join(map(str, aite_list))
-        return f"{jiku_num}-{aite_str}（{p_nagashi}点）"
+        return f"{jiku_num}-{aite_str}"
 
-    bet_line_1 = format_input_bet_line(jiku_1_num, aite_list_1)
-    buying_lines = [
-        "**【買い目候補】**  ",
-        f"軸候補 ：{jiku_display_str}({jiku_odds_str})  ",
-        f"相手候補：{aite_nums_str}",
-        "\n#### 4. 入力用買い目\n",
-        f"* 1番人気軸：{bet_line_1}"
-    ]
+    def format_second_fav_bet_line(j1_num, j2_num, aite_list):
+        axis_pair = f"{j1_num},{j2_num}"
+        axis_set = {j1_num, j2_num}
+        rest_aite = [h for h in aite_list if h not in axis_set]
+        if not rest_aite:
+            return f"{axis_pair}-{axis_pair}"
+        rest_str = ",".join(map(str, rest_aite))
+        return f"{axis_pair}-{axis_pair},{rest_str}"
+
+    if is_single_jiku:
+        bet_line_1 = format_input_bet_line(jiku_1_num, aite_list_1)
+        buying_lines = [
+            "**【買い目候補】**  ",
+            f"軸候補 ：{jiku_display_str}({jiku_odds_str})  ",
+            f"相手候補：{aite_nums_str}",
+            "\n#### 4. 入力用買い目\n",
+            f"* 1番人気軸：{bet_line_1}"
+        ]
+    else:
+        bet_line_1 = format_input_bet_line(jiku_1_num, aite_list_1)
+        bet_line_2 = format_second_fav_bet_line(jiku_1_num, jiku_2_num, aite_list_2)
+        buying_lines = [
+            "**【買い目候補】**  ",
+            f"軸候補 ：{jiku_display_str}({jiku_odds_str})  ",
+            f"相手候補：{aite_nums_str}",
+            "\n#### 4. 入力用買い目\n",
+            f"* 1番人気軸：{bet_line_1}",
+            f"* 2番人気軸：{bet_line_2}",
+        ]
 
     phase6_lines = [
         "#### ■ PHASE 6：最終ランキングと買い目\n",
