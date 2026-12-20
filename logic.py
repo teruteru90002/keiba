@@ -473,9 +473,9 @@ ODDS_MATRIX = {
 ODDS_MATRIX_OTHER = {
     "堅":   {4: "🔴～20倍 3点",   5: "🔴～20倍 3点",  6: "🟢～30倍 5点",   7: "🔴～30倍 5点", 8: "🔴～40倍 6点",  9: "🔴～40倍 6点"},
     "並":   {4: "🔴～20倍 3点",   5: "🟢～40倍 6点",   6: "🟢～40倍 6点",  7: "🟡～50倍 7点",  8: "🔴～60倍 8点",  9: "🔴～70倍 10点"},
-    "小荒": {4: "🔴～20倍 3点",   5: "🟢～40倍 6点",   6: "🟢～50倍 7点",  7: "🟢～50倍 7点",  8: "🔴～60倍 8点",  9: "🔴～70倍 8点"},
+    "小荒": {4: "🔴～20倍 3点",   5: "🟢～40倍 6点",   6: "🟢～50倍 7点",   7: "🟢～50倍 7点",  8: "🔴～60倍 8点",  9: "🔴～70倍 8点"},
     "中荒": {4: "🔴～30倍 3点",   5: "🟡～50倍 7点",  6: "🟢～50倍 7点",  7: "🟢～70倍 10点",  8: "🟡～80倍 10点",  9: "🔴～100倍 15点"},
-    "大荒": {4: "🔴～30倍 3点",   5: "🔴～50倍 7点",  6: "🟡～60倍 8点", 7: "🟡～80倍 10点", 8: "🟡～100倍 15点", 9: "🔴～150倍 15点"},
+    "大荒": {4: "🔴～30倍 3点",   5: "🔴～50倍 7点",  6: "🟡～60倍 8点", 7: "🟡～80倍 10点",  8: "🟡～100倍 15点",  9: "🔴～150倍 15点"},
 }
 
 def get_matrix_odds(pattern: str, n_aite: int, matrix_pattern: str = PATTERN_ODDS_RANGE_NAME, track: str = "東京") -> str:
@@ -846,6 +846,26 @@ def run_pipeline(df, race_info, good_horses=None, bad_horses=None, is_simple=Fal
             return f"{jiku_num}-{aite_1_str}-{aite_2_str}（{p_nagashi}点/{p_form}点）"
         return f"{jiku_num}-{aite_1_str}（{p_nagashi}点/{p_form}点）"
 
+    def format_second_fav_bet_line(j1_num, j2_num, aite_list):
+        axis_pair = f"{j1_num},{j2_num}"
+        axis_set = {j1_num, j2_num}
+        rest_aite = [h for h in aite_list if h not in axis_set]
+        if not rest_aite:
+            return f"{axis_pair}-{axis_pair}（0点）"
+        rest_str = ",".join(map(str, rest_aite))
+        # 2頭軸フォーメーション（軸1,軸2 - 軸1,軸2,相手のこり）の重複除外3連複点数
+        col1 = {j1_num, j2_num}
+        col2 = {j1_num, j2_num}
+        col3 = {j1_num, j2_num} | set(rest_aite)
+        combos = set()
+        for h1 in col1:
+            for h2 in col2:
+                for h3 in col3:
+                    if len({h1, h2, h3}) == 3:
+                        combos.add(tuple(sorted((h1, h2, h3))))
+        p_form = len(combos)
+        return f"{axis_pair}-{axis_pair},{rest_str}（{p_form}点）"
+
     if is_single_jiku:
         bet_line_1 = format_input_bet_line(jiku_1_num, aite_list_1)
         buying_lines = [
@@ -857,7 +877,7 @@ def run_pipeline(df, race_info, good_horses=None, bad_horses=None, is_simple=Fal
         ]
     else:
         bet_line_1 = format_input_bet_line(jiku_1_num, aite_list_1)
-        bet_line_2 = format_input_bet_line(jiku_2_num, aite_list_2)
+        bet_line_2 = format_second_fav_bet_line(jiku_1_num, jiku_2_num, aite_list_2)
 
         buying_lines = [
             "**【買い目候補】**  ",
