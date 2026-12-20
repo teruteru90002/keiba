@@ -817,76 +817,23 @@ def run_pipeline(df, race_info, good_horses=None, bad_horses=None, is_simple=Fal
     else:
         analysis_table_md = "\n* **荒れ度分析**: データ不足のため算出不可"
 
-    fukusho_map = dict(zip(df_sorted["馬番"], df_sorted["複勝率(MC)"]))
-
     def format_input_bet_line(jiku_num, aite_list):
         if not aite_list:
-            return f"{jiku_num}-該当なし（0点/0点）"
-        aite_1 = [h for h in aite_list if float(fukusho_map.get(h, 0.0)) >= 20.0]
-        aite_1_set = set(aite_1)
-        aite_2 = [h for h in aite_list if h not in aite_1_set]
+            return f"{jiku_num}-該当なし（0点）"
         n_total = len(aite_list)
-
         # 1頭軸流しの点数: C(n_total, 2)
         p_nagashi = (n_total * (n_total - 1)) // 2 if n_total >= 2 else 0
+        aite_str = ",".join(map(str, aite_list))
+        return f"{jiku_num}-{aite_str}（{p_nagashi}点）"
 
-        # 3連複フォーメーション（1列目: 軸 / 2列目: 相手1 / 3列目: 相手1＋相手2）の重複除外点数
-        col2 = set(aite_1)
-        col3 = set(aite_1) | set(aite_2)
-        combos = set()
-        for h2 in col2:
-            for h3 in col3:
-                if len({jiku_num, h2, h3}) == 3:
-                    combos.add(tuple(sorted((jiku_num, h2, h3))))
-        p_form = len(combos)
-
-        aite_1_str = ",".join(map(str, aite_1)) if aite_1 else "なし"
-        aite_2_str = ",".join(map(str, aite_2))
-        if aite_2_str:
-            return f"{jiku_num}-{aite_1_str}-{aite_2_str}（{p_nagashi}点/{p_form}点）"
-        return f"{jiku_num}-{aite_1_str}（{p_nagashi}点/{p_form}点）"
-
-    def format_second_fav_bet_line(j1_num, j2_num, aite_list):
-        axis_pair = f"{j1_num},{j2_num}"
-        axis_set = {j1_num, j2_num}
-        rest_aite = [h for h in aite_list if h not in axis_set]
-        if not rest_aite:
-            return f"{axis_pair}-{axis_pair}（0点）"
-        rest_str = ",".join(map(str, rest_aite))
-        # 2頭軸フォーメーション（軸1,軸2 - 軸1,軸2,相手のこり）の重複除外3連複点数
-        col1 = {j1_num, j2_num}
-        col2 = {j1_num, j2_num}
-        col3 = {j1_num, j2_num} | set(rest_aite)
-        combos = set()
-        for h1 in col1:
-            for h2 in col2:
-                for h3 in col3:
-                    if len({h1, h2, h3}) == 3:
-                        combos.add(tuple(sorted((h1, h2, h3))))
-        p_form = len(combos)
-        return f"{axis_pair}-{axis_pair},{rest_str}（{p_form}点）"
-
-    if is_single_jiku:
-        bet_line_1 = format_input_bet_line(jiku_1_num, aite_list_1)
-        buying_lines = [
-            "**【買い目候補】**  ",
-            f"軸候補 ：{jiku_display_str}({jiku_odds_str})  ",
-            f"相手候補：{aite_nums_str}",
-            "\n#### 4. 入力用買い目\n",
-            f"* 1番人気軸：{bet_line_1}"
-        ]
-    else:
-        bet_line_1 = format_input_bet_line(jiku_1_num, aite_list_1)
-        bet_line_2 = format_second_fav_bet_line(jiku_1_num, jiku_2_num, aite_list_2)
-
-        buying_lines = [
-            "**【買い目候補】**  ",
-            f"軸候補 ：{jiku_display_str}({jiku_odds_str})  ",
-            f"相手候補：{aite_nums_str}",
-            "\n#### 4. 入力用買い目\n",
-            f"* 1番人気軸：{bet_line_1}",
-            f"* 2番人気軸：{bet_line_2}",
-        ]
+    bet_line_1 = format_input_bet_line(jiku_1_num, aite_list_1)
+    buying_lines = [
+        "**【買い目候補】**  ",
+        f"軸候補 ：{jiku_display_str}({jiku_odds_str})  ",
+        f"相手候補：{aite_nums_str}",
+        "\n#### 4. 入力用買い目\n",
+        f"* 1番人気軸：{bet_line_1}"
+    ]
 
     phase6_lines = [
         "#### ■ PHASE 6：最終ランキングと買い目\n",
