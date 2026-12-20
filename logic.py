@@ -887,7 +887,8 @@ def run_pipeline(df, race_info, good_horses=None, bad_horses=None, is_simple=Fal
     odds_2_str = f"{sorted_by_odds.iloc[1]['単勝オッズ']:.1f}倍" if len(sorted_by_odds) >= 2 else "-"
     if len(sorted_by_odds) >= 2:
         diff_2_1 = sorted_by_odds.iloc[1]["単勝オッズ"] - sorted_by_odds.iloc[0]["単勝オッズ"]
-        jiku_select_str = f"{odds_1_str} / {odds_2_str}\u3000オッズ差{diff_2_1:.1f}"
+        diff_mark = "🟡" if diff_2_1 <= 0.4 else "🟢"
+        jiku_select_str = f"{odds_1_str} / {odds_2_str}\u3000{diff_mark}オッズ差{diff_2_1:.1f}"
     else:
         jiku_select_str = f"{odds_1_str} / {odds_2_str}"
 
