@@ -872,9 +872,9 @@ def run_pipeline(df, race_info, good_horses=None, bad_horses=None, is_simple=Fal
         "#### ■ PHASE 6：最終ランキングと買い目\n",
         f"#### 1. レース情報\n",#[{race_name} / {track}{race_no}R / {surface} / {distance}m]",
         f"\n* **荒れ度分析（スコア判定）**:\n{analysis_table_md}",
-        f"\n**【レース判定結果】**：{race_pattern}（{odds_condition}）\n"
-        f"\n**【{purchase_verdict}】**（{pattern_desc}）\n"
-        f"\n※判定基準：堅＜30, 並＜50, 小荒＜60, 中荒＜70, 荒≧70"
+    #    f"\n**【レース判定結果】**：{race_pattern}（{odds_condition}）\n"
+    #    f"\n**【{purchase_verdict}】**（{pattern_desc}）\n"
+    #    f"\n※判定基準：堅＜30, 並＜50, 小荒＜60, 中荒＜70, 荒≧70"
     ]
 
     phase6_lines.append("\n#### 2. 最終ランキング\n| 順位 | 馬 | オッズ | 3着内率 | 合成値(順位) | オッズ(順位) | 能力(順位) | 勝率 | 複勝率 | 期待値 | 位置 | 走数 |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |")
@@ -887,7 +887,12 @@ def run_pipeline(df, race_info, good_horses=None, bad_horses=None, is_simple=Fal
     odds_2_str = f"{sorted_by_odds.iloc[1]['単勝オッズ']:.1f}倍" if len(sorted_by_odds) >= 2 else "-"
     if len(sorted_by_odds) >= 2:
         diff_2_1 = sorted_by_odds.iloc[1]["単勝オッズ"] - sorted_by_odds.iloc[0]["単勝オッズ"]
-        diff_mark = "🟡" if diff_2_1 <= 0.4 else "🟢"
+        if diff_2_1 <= 0.2:
+            diff_mark = "🔴"
+        elif diff_2_1 <= 0.5:
+            diff_mark = "🟡"
+        else:
+            diff_mark = "🟢"
         jiku_select_str = f"{odds_1_str} / {odds_2_str}\u3000{diff_mark}オッズ差{diff_2_1:.1f}"
     else:
         jiku_select_str = f"{odds_1_str} / {odds_2_str}"
