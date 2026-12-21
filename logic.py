@@ -852,8 +852,8 @@ def run_pipeline(df, race_info, good_horses=None, bad_horses=None, is_simple=Fal
             f"軸候補 ：{jiku_display_str}  ",
             f"相手候補：{aite_nums_str}",
             "\n#### 4. 入力用買い目\n",
-            f"* 1番人気軸：{bet_line_1}",
-            f"* 2番人気軸：{bet_line_2}",
+            f"* 1番人気軸  ：{bet_line_1}",
+            f"* 1,2番人気軸：{bet_line_2}",
         ]
 
     phase6_lines = [
