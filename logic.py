@@ -884,10 +884,22 @@ def run_pipeline(df, race_info, good_horses=None, bad_horses=None, is_simple=Fal
 
     if not sorted_by_odds.empty:
         fav1 = sorted_by_odds.iloc[0]
+        syn_rank = int(fav1["合成順位"])
+        odds_rank = int(fav1["オッズ順位"])
+        ab_rank = int(fav1["能力順位"])
+        rank_sum = syn_rank + odds_rank + ab_rank
+
+        if rank_sum == 3:
+            fav1_mark = "🟢"
+        elif rank_sum <= 6:
+            fav1_mark = "🟡"
+        else:
+            fav1_mark = "🔴"
+
         fav1_eval_str = (
-            f"{fav1['合成値']:.2f} ({int(fav1['合成順位'])}位) / "
-            f"{fav1['オッズスコア']:.1f} ({int(fav1['オッズ順位'])}位) / "
-            f"{fav1['能力スコア']:.1f} ({int(fav1['能力順位'])}位)"
+            f"{fav1_mark}{fav1['合成値']:.2f} ({syn_rank}位) / "
+            f"{fav1['オッズスコア']:.1f} ({odds_rank}位) / "
+            f"{fav1['能力スコア']:.1f} ({ab_rank}位)"
         )
     else:
         fav1_eval_str = "-"
