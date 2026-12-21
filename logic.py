@@ -829,10 +829,22 @@ def run_pipeline(df, race_info, good_horses=None, bad_horses=None, is_simple=Fal
         axis_pair = f"{j1_num},{j2_num}"
         axis_set = {j1_num, j2_num}
         rest_aite = [h for h in aite_list if h not in axis_set]
+
+        # 3連複フォーメーション [j1, j2] - aite_list - aite_list の重複なし組み合わせ数
+        leg1 = list(dict.fromkeys([j1_num, j2_num]))
+        leg2 = list(dict.fromkeys(aite_list))
+        leg3 = list(dict.fromkeys(aite_list))
+        combos = {
+            frozenset((a, b, c))
+            for a, b, c in itertools.product(leg1, leg2, leg3)
+            if len({a, b, c}) == 3
+        }
+        pts = len(combos)
+
         if not rest_aite:
-            return f"{axis_pair}-{axis_pair}"
+            return f"{axis_pair}-{axis_pair}（{pts}点）"
         rest_str = ",".join(map(str, rest_aite))
-        return f"{axis_pair}-{axis_pair},{rest_str}"
+        return f"{axis_pair}-{axis_pair},{rest_str}（{pts}点）"
 
     if is_single_jiku:
         bet_line_1 = format_input_bet_line(jiku_1_num, aite_list_1)
