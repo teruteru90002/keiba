@@ -473,7 +473,7 @@ ODDS_MATRIX = {
 ODDS_MATRIX_OTHER = {
     "堅":   {4: "🔴～20倍 3点",   5: "🔴～20倍 3点",  6: "🟢～30倍 5点",   7: "🔴～30倍 5点", 8: "🔴～40倍 6点",  9: "🔴～40倍 6点"},
     "並":   {4: "🔴～20倍 3点",   5: "🟢～40倍 6点",   6: "🟢～40倍 6点",  7: "🟡～50倍 7点",  8: "🔴～60倍 8点",  9: "🔴～70倍 10点"},
-    "小荒": {4: "🔴～20倍 3点",   5: "🟢～40倍 6点",   6: "🟢～50倍 7点",   7: "🟢～50倍 7点",  8: "🔴～60倍 8点",  9: "🔴～70倍 8点"},
+    "小荒": {4: "🔴～20倍 3点",   5: "🟢～40倍 6点",   6: "🟢～50倍 7点",  7: "🟢～50倍 7点",  8: "🔴～60倍 8点",  9: "🔴～70倍 8点"},
     "中荒": {4: "🔴～30倍 3点",   5: "🟡～50倍 7点",  6: "🟢～50倍 7点",  7: "🟢～70倍 10点",  8: "🟡～80倍 10点",  9: "🔴～100倍 15点"},
     "大荒": {4: "🔴～30倍 3点",   5: "🔴～50倍 7点",  6: "🟡～60倍 8点", 7: "🟡～80倍 10点", 8: "🟡～120倍 15点",  9: "🔴～150倍 15点"},
 }
@@ -816,16 +816,42 @@ def run_pipeline(df, race_info, good_horses=None, bad_horses=None, is_simple=Fal
     else:
         analysis_table_md = "\n* **荒れ度分析**: データ不足のため算出不可"
 
-    def format_input_bet_line(jiku_num, aite_list):
+    def split_by_place_rate(horse_nums, rate_map, threshold: float = 15.0):
+        high_group = []
+        low_group = []
+        seen_low = False
+
+        for h in horse_nums:
+            rate = float(rate_map.get(h, 0.0))
+            if not seen_low and rate >= threshold:
+                high_group.append(h)
+            else:
+                seen_low = True
+                low_group.append(h)
+
+        return high_group, low_group
+
+    def format_aite_str(horse_nums, rate_map, threshold: float = 15.0):
+        high_group, low_group = split_by_place_rate(horse_nums, rate_map, threshold=threshold)
+        if high_group and low_group:
+            return f"{','.join(map(str, high_group))} / {','.join(map(str, low_group))}"
+        return ",".join(map(str, horse_nums))
+
+    place_rate_map = {
+        row["馬番"]: float(row["複勝率(MC)"])
+        for _, row in df_sorted.iterrows()
+    }
+
+    def format_input_bet_line(jiku_num, aite_list, rate_map):
         if not aite_list:
             return f"{jiku_num}-該当なし（0点）"
         n_total = len(aite_list)
         # 1頭軸流しの点数: C(n_total, 2)
         p_nagashi = (n_total * (n_total - 1)) // 2 if n_total >= 2 else 0
-        aite_str = ",".join(map(str, aite_list))
-        return f"{jiku_num}-{aite_str}（{p_nagashi}点）"
+        aite_str = format_aite_str(aite_list, rate_map)
+        return f"{jiku_num} - {aite_str}（{p_nagashi}点）"
 
-    def format_second_fav_bet_line(j1_num, j2_num, aite_list):
+    def format_second_fav_bet_line(j1_num, j2_num, aite_list, rate_map):
         axis_pair = f"{j1_num},{j2_num}"
         axis_set = {j1_num, j2_num}
         rest_aite = [h for h in aite_list if h not in axis_set]
@@ -843,11 +869,11 @@ def run_pipeline(df, race_info, good_horses=None, bad_horses=None, is_simple=Fal
 
         if not rest_aite:
             return f"{axis_pair}-{axis_pair}（{pts}点）"
-        rest_str = ",".join(map(str, rest_aite))
-        return f"{axis_pair}-{axis_pair},{rest_str}（{pts}点）"
+        rest_str = format_aite_str(rest_aite, rate_map)
+        return f"{axis_pair} - {axis_pair},{rest_str}（{pts}点）"
 
     if is_single_jiku:
-        bet_line_1 = format_input_bet_line(jiku_1_num, aite_list_1)
+        bet_line_1 = format_input_bet_line(jiku_1_num, aite_list_1, place_rate_map)
         buying_lines = [
             "**【買い目候補】**  ",
             f"軸候補 ：{jiku_display_str}  ",
@@ -856,8 +882,8 @@ def run_pipeline(df, race_info, good_horses=None, bad_horses=None, is_simple=Fal
             f"* 1番人気軸：{bet_line_1}"
         ]
     else:
-        bet_line_1 = format_input_bet_line(jiku_1_num, aite_list_1)
-        bet_line_2 = format_second_fav_bet_line(jiku_1_num, jiku_2_num, aite_list_2)
+        bet_line_1 = format_input_bet_line(jiku_1_num, aite_list_1, place_rate_map)
+        bet_line_2 = format_second_fav_bet_line(jiku_1_num, jiku_2_num, aite_list_2, place_rate_map)
         buying_lines = [
             "**【買い目候補】**  ",
             f"軸候補 ：{jiku_display_str}  ",
