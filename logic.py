@@ -746,12 +746,9 @@ def run_pipeline(df, race_info, good_horses=None, bad_horses=None, is_simple=Fal
     fav1_num = sorted_by_odds.iloc[0]["馬番"] if len(sorted_by_odds) >= 1 else 1
     fav2_num = sorted_by_odds.iloc[1]["馬番"] if len(sorted_by_odds) >= 2 else fav1_num
     
-    if odds_1 < 3.0:
-        is_single_jiku = True
-        jiku_horses = sorted_by_odds.iloc[:1] if len(sorted_by_odds) >= 1 else sorted_by_odds
-    else:
-        is_single_jiku = False
-        jiku_horses = sorted_by_odds.iloc[:2] if len(sorted_by_odds) >= 2 else sorted_by_odds
+    # 軸候補は常に1番人気と2番人気の2頭とする
+    is_single_jiku = False
+    jiku_horses = sorted_by_odds.iloc[:2] if len(sorted_by_odds) >= 2 else sorted_by_odds
 
     jiku_nums = jiku_horses["馬番"].tolist()
     jiku_display_str = ", ".join(map(str, jiku_nums)) if jiku_nums else "該当なし"
@@ -759,9 +756,7 @@ def run_pipeline(df, race_info, good_horses=None, bad_horses=None, is_simple=Fal
     jiku_1_num = jiku_nums[0] if len(jiku_nums) >= 1 else 1
     jiku_2_num = jiku_nums[1] if len(jiku_nums) >= 2 else jiku_1_num
 
-    if is_single_jiku:
-        jiku_odds_str = f"{odds_1:.1f}倍"
-    elif len(sorted_by_odds) >= 2:
+    if len(sorted_by_odds) >= 2:
         o1 = sorted_by_odds.iloc[0]["単勝オッズ"]
         o2 = sorted_by_odds.iloc[1]["単勝オッズ"]
         jiku_odds_str = f"{o1:.1f}倍 / {o2:.1f}倍"
@@ -868,10 +863,29 @@ def run_pipeline(df, race_info, good_horses=None, bad_horses=None, is_simple=Fal
         prefix = "**" if r["馬番"] in selected_horse_numbers else ""
         phase6_lines.append(f"| {prefix}{idx + 1}{prefix} | {prefix}{r['馬番']} {r['馬名']}{prefix} | {prefix}{r['単勝オッズ']}倍{prefix} | {prefix}{r['3着内率(4走)']:.1f}%{prefix} | {prefix}{r['合成値']:.2f} ({r['合成順位']}位){prefix} | {prefix}{r['オッズスコア']:.1f} ({r['オッズ順位']}位){prefix} | {prefix}{r['能力スコア']:.1f} ({r['能力順位']}位){prefix} | {prefix}{r['勝率(MC)']:.1f}%{prefix} | {prefix}{r['複勝率(MC)']:.1f}%{prefix} | {prefix}{r['期待値']:.2f}{prefix} | {prefix}{r.get('位置取り', '差')}{prefix} | {prefix}{r.get('走数', 0)}{prefix} |")
 
-    odds_1_str = f"{sorted_by_odds.iloc[0]['単勝オッズ']:.1f}倍" if len(sorted_by_odds) >= 1 else "-"
-    odds_2_str = f"{sorted_by_odds.iloc[1]['単勝オッズ']:.1f}倍" if len(sorted_by_odds) >= 2 else "-"
+    def get_odds_signal(odds_val: float) -> str:
+        if odds_val < 3.0:
+            return "🟢"
+        if odds_val < 4.0:
+            return "🟡"
+        return "🔴"
+
+    if len(sorted_by_odds) >= 1:
+        o1 = float(sorted_by_odds.iloc[0]["単勝オッズ"])
+        odds_1_str = f"{get_odds_signal(o1)}{o1:.1f}倍"
+    else:
+        o1 = None
+        odds_1_str = "-"
+
     if len(sorted_by_odds) >= 2:
-        diff_2_1 = round(float(sorted_by_odds.iloc[1]["単勝オッズ"]) - float(sorted_by_odds.iloc[0]["単勝オッズ"]), 1)
+        o2 = float(sorted_by_odds.iloc[1]["単勝オッズ"])
+        odds_2_str = f"{get_odds_signal(o2)}{o2:.1f}倍"
+    else:
+        o2 = None
+        odds_2_str = "-"
+
+    if o1 is not None and o2 is not None:
+        diff_2_1 = round(o2 - o1, 1)
         if diff_2_1 <= 0.2:
             diff_mark = "🔴"
         elif diff_2_1 <= 0.5:
