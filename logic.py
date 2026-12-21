@@ -791,7 +791,11 @@ def run_pipeline(df, race_info, good_horses=None, bad_horses=None, is_simple=Fal
 
     n_aite_1 = len(aite_list_1)
 
-    aite_nums_str = f"{', '.join([str(h) for h in aite_list_1])}（{n_aite_1}頭）" if aite_list_1 else "該当なし"
+    # 相手候補の表示からは軸馬を除外する（4. 入力用買い目の計算は aite_list_1 / aite_list_2 を維持）
+    jiku_set = set(jiku_nums)
+    aite_display_list = [h for h in aite_list_1 if h not in jiku_set]
+    n_aite_display = len(aite_display_list)
+    aite_nums_str = f"{', '.join([str(h) for h in aite_display_list])}（{n_aite_display}頭）" if aite_display_list else "該当なし"
 
     odds_condition = get_matrix_odds(race_pattern, n_aite_1, matrix_pattern=active_matrix_pattern, track=track)
 
