@@ -896,33 +896,34 @@ def run_pipeline(df, race_info, good_horses=None, bad_horses=None, is_simple=Fal
     else:
         jiku_select_str = f"{odds_1_str} / {odds_2_str}"
 
-    if not sorted_by_odds.empty:
-        fav1 = sorted_by_odds.iloc[0]
-        syn_rank = int(fav1["合成順位"])
-        odds_rank = int(fav1["オッズ順位"])
-        ab_rank = int(fav1["能力順位"])
+    def format_pop_eval(row_series) -> str:
+        syn_rank = int(row_series["合成順位"])
+        odds_rank = int(row_series["オッズ順位"])
+        ab_rank = int(row_series["能力順位"])
         rank_sum = syn_rank + odds_rank + ab_rank
 
         if rank_sum == 3:
-            fav1_mark = "🟢"
+            mark = "🟢"
         elif rank_sum <= 6:
-            fav1_mark = "🟡"
+            mark = "🟡"
         else:
-            fav1_mark = "🔴"
+            mark = "🔴"
 
-        fav1_eval_str = (
-            f"{fav1_mark}{fav1['合成値']:.2f} ({syn_rank}位) / "
-            f"{fav1['オッズスコア']:.1f} ({odds_rank}位) / "
-            f"{fav1['能力スコア']:.1f} ({ab_rank}位)"
+        return (
+            f"{mark}{row_series['合成値']:.2f} ({syn_rank}位) / "
+            f"{row_series['オッズスコア']:.1f} ({odds_rank}位) / "
+            f"{row_series['能力スコア']:.1f} ({ab_rank}位)"
         )
-    else:
-        fav1_eval_str = "-"
+
+    fav1_eval_str = format_pop_eval(sorted_by_odds.iloc[0]) if len(sorted_by_odds) >= 1 else "-"
+    fav2_eval_str = format_pop_eval(sorted_by_odds.iloc[1]) if len(sorted_by_odds) >= 2 else "-"
 
     phase6_lines.extend([
         f"\n#### 3. 買い目判定（会場: {track}{race_no}R / {surface} / {distance}m{handicap_suffix}）\n",
         f"* **レース判定結果**：{race_pattern}（{odds_condition}）",
         f"* **軸選定**： {jiku_select_str}",
         f"* **1番人気評価**：{fav1_eval_str}",
+        f"* **2番人気評価**：{fav2_eval_str}",
         f"* **オッズ断層**：{odds_fault_str} \n"
     ])
     phase6_lines.extend(buying_lines)
