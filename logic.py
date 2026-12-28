@@ -463,18 +463,20 @@ PATTERN_ODDS_RANGE_NAME = "オッズ範囲指定"
 MAIN_ODDS_MATRIX_TRACKS = {"東京", "阪神", "京都"}
 
 ODDS_MATRIX = {
-"堅":   {4: "🔴～20倍 5点",   5: "🟢～30倍 5点",   6: "🟢～40倍 6点",   7: "🟡～60倍 8点",   8: "🔴～60倍 8点",    9: "🔴～70倍 10点"},
+    "堅":   {4: "🔴～20倍 5点",   5: "🟢～30倍 5点",   6: "🟢～40倍 6点",   7: "🟡～60倍 8点",   8: "🔴～60倍 8点",    9: "🔴～70倍 10点"},
     "並":   {4: "🟢～30倍 5点",   5: "🟢～40倍 6点",   6: "🟢～50倍 7点",   7: "🟡～60倍 8点",   8: "🔴～60倍 8点",    9: "🔴～80倍 10点"},
     "小荒": {4: "🟢～30倍 5点",   5: "🟢～40倍 6点",   6: "🟢～50倍 7点",   7: "🟡～60倍 8点",   8: "🔴～60倍 8点",    9: "🔴～90倍 12点"},
     "中荒": {4: "🟡～40倍 6点",   5: "🟢～50倍 7点",   6: "🟢～60倍 8点",   7: "🟡～60倍 8点",   8: "🔴～90倍 12点",   9: "🔴～100倍 15点"},
-    "大荒": {4: "🔴～40倍 6点",   5: "🔴～40倍 6点",   6: "🟡～60倍 8点",   7: "🟡～70倍 10点",  8: "🔴～100倍 15点",  9: "🔴～120倍 20点"},   }
+    "大荒": {4: "🔴～40倍 6点",   5: "🔴～40倍 6点",   6: "🟡～60倍 8点",   7: "🟡～70倍 10点",  8: "🔴～100倍 15点",  9: "🔴～120倍 20点"},
+}
 
 ODDS_MATRIX_OTHER = {
-"堅":   {4: "🔴～20倍 5点",   5: "🟢～30倍 5点",   6: "🟢～40倍 6点",   7: "🟡～60倍 8点",   8: "🔴～60倍 8点",    9: "🔴～70倍 10点"},
+    "堅":   {4: "🔴～20倍 5点",   5: "🟢～30倍 5点",   6: "🟢～40倍 6点",   7: "🟡～60倍 8点",   8: "🔴～60倍 8点",    9: "🔴～70倍 10点"},
     "並":   {4: "🟢～30倍 5点",   5: "🟢～40倍 6点",   6: "🟢～50倍 7点",   7: "🟡～60倍 8点",   8: "🔴～60倍 8点",    9: "🔴～80倍 10点"},
     "小荒": {4: "🟢～30倍 5点",   5: "🟢～40倍 6点",   6: "🟢～50倍 7点",   7: "🟡～60倍 8点",   8: "🔴～60倍 8点",    9: "🔴～90倍 12点"},
     "中荒": {4: "🟡～40倍 6点",   5: "🟢～50倍 7点",   6: "🟢～60倍 8点",   7: "🟡～60倍 8点",   8: "🔴～90倍 12点",   9: "🔴～100倍 15点"},
-    "大荒": {4: "🔴～40倍 6点",   5: "🔴～40倍 6点",   6: "🟡～60倍 8点",   7: "🟡～70倍 10点",  8: "🔴～100倍 15点",  9: "🔴～120倍 20点"}, }
+    "大荒": {4: "🔴～40倍 6点",   5: "🔴～40倍 6点",   6: "🟡～60倍 8点",   7: "🟡～70倍 10点",  8: "🔴～100倍 15点",  9: "🔴～120倍 20点"},
+}
 
 def get_matrix_odds(pattern: str, n_aite: int, matrix_pattern: str = PATTERN_ODDS_RANGE_NAME, track: str = "東京") -> str:
     target_matrix = ODDS_MATRIX if track in MAIN_ODDS_MATRIX_TRACKS else ODDS_MATRIX_OTHER
@@ -735,31 +737,6 @@ def run_pipeline(df, race_info, good_horses=None, bad_horses=None, is_simple=Fal
 
     sorted_by_odds = df_sorted.sort_values(by="単勝オッズ").reset_index(drop=True)
 
-    odds_fault_nums = []
-    odds_fault_ranks = []
-    if len(sorted_by_odds) >= 2:
-        for i in range(len(sorted_by_odds) - 1):
-            curr_row = sorted_by_odds.iloc[i]
-            next_row = sorted_by_odds.iloc[i + 1]
-            curr_o = curr_row["単勝オッズ"]
-            next_o = next_row["単勝オッズ"]
-            if curr_o > 0 and (next_o / curr_o) >= 2.0:
-                odds_fault_nums.append(int(curr_row["馬番"]))
-                odds_fault_ranks.append(int(curr_row.get("オッズ順位", i + 1)))
-
-        if not odds_fault_nums:
-            odds_fault_str = "🟢なし"
-        else:
-            has_3rd_fav_fault = any(r == 3 for r in odds_fault_ranks)
-            has_candidate_fault = any(h in selected_horse_numbers for h in odds_fault_nums)
-            if has_3rd_fav_fault:
-                fault_mark = "🔴"
-            elif has_candidate_fault:
-                fault_mark = "🟡"
-            else:
-                fault_mark = "🟢"
-            odds_fault_str = f"{fault_mark}{', '.join(map(str, odds_fault_nums))}"
-
     PATTERN_DESCS = {
         "堅": "オッズが上位に集中、堅い決着",
         "並": "標準的なオッズ分布、堅実から中位人気の決着",
@@ -817,6 +794,31 @@ def run_pipeline(df, race_info, good_horses=None, bad_horses=None, is_simple=Fal
         aite_list_2 = base_aite_list
 
     selected_horse_numbers = set(jiku_nums) | set(aite_list_1) | set(aite_list_2)
+
+    odds_fault_nums = []
+    odds_fault_ranks = []
+    if len(sorted_by_odds) >= 2:
+        for i in range(len(sorted_by_odds) - 1):
+            curr_row = sorted_by_odds.iloc[i]
+            next_row = sorted_by_odds.iloc[i + 1]
+            curr_o = curr_row["単勝オッズ"]
+            next_o = next_row["単勝オッズ"]
+            if curr_o > 0 and (next_o / curr_o) >= 2.0:
+                odds_fault_nums.append(int(curr_row["馬番"]))
+                odds_fault_ranks.append(int(curr_row.get("オッズ順位", i + 1)))
+
+    if not odds_fault_nums:
+        odds_fault_str = "🟢なし"
+    else:
+        has_3rd_fav_fault = any(r == 3 for r in odds_fault_ranks)
+        has_candidate_fault = any(h in selected_horse_numbers for h in odds_fault_nums)
+        if has_3rd_fav_fault:
+            fault_mark = "🔴"
+        elif has_candidate_fault:
+            fault_mark = "🟡"
+        else:
+            fault_mark = "🟢"
+        odds_fault_str = f"{fault_mark}{', '.join(map(str, odds_fault_nums))}"
 
     n_aite_1 = len(aite_list_1)
 
