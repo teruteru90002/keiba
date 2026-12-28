@@ -509,9 +509,9 @@ def run_pipeline(df, race_info, good_horses=None, bad_horses=None, is_simple=Fal
 
     under_10_count = sum(1 for o in tansho_odds if o <= 10.0)
     if under_10_count <= 3:
-        under_10_mark = "🟢"
-    elif under_10_count <= 4:
         under_10_mark = "🟡"
+    elif under_10_count <= 4:
+        under_10_mark = "🟢"
     else:
         under_10_mark = "🔴"
     under_10_str = f"{under_10_mark}{under_10_count}頭"
