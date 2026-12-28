@@ -508,6 +508,14 @@ def run_pipeline(df, race_info, good_horses=None, bad_horses=None, is_simple=Fal
         tansho_odds = []
 
     under_10_count = sum(1 for o in tansho_odds if o <= 10.0)
+    if under_10_count <= 3:
+        under_10_mark = "🟢"
+    elif under_10_count <= 4:
+        under_10_mark = "🟡"
+    else:
+        under_10_mark = "🔴"
+    under_10_str = f"{under_10_mark}{under_10_count}頭"
+
     under_30_count = sum(1 for o in tansho_odds if o <= 30.0)
     if under_30_count <= 7:
         under_30_mark = "🟢"
@@ -972,7 +980,7 @@ def run_pipeline(df, race_info, good_horses=None, bad_horses=None, is_simple=Fal
         f"* **軸選定**： {jiku_select_str}",
         f"* **1番人気評価**：{fav1_eval_str}",
         f"* **2番人気評価**：{fav2_eval_str}",
-        f"* **オッズ10倍以下の頭数**：{under_10_count}頭",
+        f"* **オッズ10倍以下の頭数**：{under_10_str}",
         f"* **オッズ30倍以下の頭数**：{under_30_str}",
         f"* **オッズ断層**：{odds_fault_str} \n"
     ])
