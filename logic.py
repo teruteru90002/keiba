@@ -507,8 +507,8 @@ def run_pipeline(df, race_info, good_horses=None, bad_horses=None, is_simple=Fal
     except Exception:
         tansho_odds = []
 
-    under_10_count = sum(1 for o in tansho_odds if o < 10.0)
-    under_30_count = sum(1 for o in tansho_odds if o < 30.0)
+    under_10_count = sum(1 for o in tansho_odds if o <= 10.0)
+    under_30_count = sum(1 for o in tansho_odds if o <= 30.0)
 
     analysis_result = None
     if len(tansho_odds) >= 5:
@@ -965,6 +965,8 @@ def run_pipeline(df, race_info, good_horses=None, bad_horses=None, is_simple=Fal
         f"* **軸選定**： {jiku_select_str}",
         f"* **1番人気評価**：{fav1_eval_str}",
         f"* **2番人気評価**：{fav2_eval_str}",
+        f"* **オッズ10倍以下の頭数**：{under_10_count}頭",
+        f"* **オッズ30倍以下の頭数**：{under_30_count}頭",
         f"* **オッズ断層**：{odds_fault_str} \n"
     ])
     phase6_lines.extend(buying_lines)
