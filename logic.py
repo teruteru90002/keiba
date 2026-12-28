@@ -795,6 +795,13 @@ def run_pipeline(df, race_info, good_horses=None, bad_horses=None, is_simple=Fal
 
     selected_horse_numbers = set(jiku_nums) | set(aite_list_1) | set(aite_list_2)
 
+    # 「買い目候補の1番下以外」= 買い目候補（selected_horse_numbers）のうち、単勝オッズ最高（リスト末尾＝1番下）以外の馬番
+    selected_sorted_by_odds = sorted_by_odds[sorted_by_odds["馬番"].isin(selected_horse_numbers)]
+    if len(selected_sorted_by_odds) > 1:
+        candidate_non_bottom_numbers = set(selected_sorted_by_odds.iloc[:-1]["馬番"].astype(int).tolist())
+    else:
+        candidate_non_bottom_numbers = set()
+
     odds_fault_nums = []
     odds_fault_ranks = []
     if len(sorted_by_odds) >= 2:
@@ -810,11 +817,11 @@ def run_pipeline(df, race_info, good_horses=None, bad_horses=None, is_simple=Fal
     if not odds_fault_nums:
         odds_fault_str = "🟢なし"
     else:
-        has_3rd_fav_fault = any(r <= 3 for r in odds_fault_ranks)
-        has_candidate_fault = any(h in selected_horse_numbers for h in odds_fault_nums)
+        has_3rd_fav_fault = any(r == 3 for r in odds_fault_ranks)
+        has_candidate_non_bottom_fault = any(h in candidate_non_bottom_numbers for h in odds_fault_nums)
         if has_3rd_fav_fault:
             fault_mark = "🔴"
-        elif has_candidate_fault:
+        elif has_candidate_non_bottom_fault:
             fault_mark = "🟡"
         else:
             fault_mark = "🟢"
