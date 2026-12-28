@@ -971,4 +971,10 @@ def run_pipeline(df, race_info, good_horses=None, bad_horses=None, is_simple=Fal
     ])
     phase6_lines.extend(buying_lines)
 
+    phase6_lines.extend([
+        "\n#### 5. 注意事項\n",
+        "* 3連複1番人気オッズ8倍以下",
+        "* 3連複100番人気オッズ650倍以上",
+    ])
+
     return "\n".join(phase6_lines if is_simple else phase1_lines + phase2_lines + phase5_lines + ["\n#### ■ 3-3. 軸馬・相手馬決定判定プロセス"] + phase6_lines)
