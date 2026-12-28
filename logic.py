@@ -810,7 +810,7 @@ def run_pipeline(df, race_info, good_horses=None, bad_horses=None, is_simple=Fal
     if not odds_fault_nums:
         odds_fault_str = "🟢なし"
     else:
-        has_3rd_fav_fault = any(r == 3 for r in odds_fault_ranks)
+        has_3rd_fav_fault = any(r <= 3 for r in odds_fault_ranks)
         has_candidate_fault = any(h in selected_horse_numbers for h in odds_fault_nums)
         if has_3rd_fav_fault:
             fault_mark = "🔴"
