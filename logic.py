@@ -736,13 +736,29 @@ def run_pipeline(df, race_info, good_horses=None, bad_horses=None, is_simple=Fal
     sorted_by_odds = df_sorted.sort_values(by="単勝オッズ").reset_index(drop=True)
 
     odds_fault_nums = []
+    odds_fault_ranks = []
     if len(sorted_by_odds) >= 2:
         for i in range(len(sorted_by_odds) - 1):
-            curr_o = sorted_by_odds.iloc[i]["単勝オッズ"]
-            next_o = sorted_by_odds.iloc[i+1]["単勝オッズ"]
+            curr_row = sorted_by_odds.iloc[i]
+            next_row = sorted_by_odds.iloc[i + 1]
+            curr_o = curr_row["単勝オッズ"]
+            next_o = next_row["単勝オッズ"]
             if curr_o > 0 and (next_o / curr_o) >= 2.0:
-                odds_fault_nums.append(str(sorted_by_odds.iloc[i]["馬番"]))
-    odds_fault_str = ", ".join(odds_fault_nums) if odds_fault_nums else "なし"
+                odds_fault_nums.append(int(curr_row["馬番"]))
+                odds_fault_ranks.append(int(curr_row.get("オッズ順位", i + 1)))
+
+        if not odds_fault_nums:
+            odds_fault_str = "🟢なし"
+        else:
+            has_3rd_fav_fault = any(r == 3 for r in odds_fault_ranks)
+            has_candidate_fault = any(h in selected_horse_numbers for h in odds_fault_nums)
+            if has_3rd_fav_fault:
+                fault_mark = "🔴"
+            elif has_candidate_fault:
+                fault_mark = "🟡"
+            else:
+                fault_mark = "🟢"
+            odds_fault_str = f"{fault_mark}{', '.join(map(str, odds_fault_nums))}"
 
     PATTERN_DESCS = {
         "堅": "オッズが上位に集中、堅い決着",
