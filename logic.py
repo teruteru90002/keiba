@@ -965,6 +965,13 @@ def run_pipeline(df, race_info, good_horses=None, bad_horses=None, is_simple=Fal
         o2 = None
         odds_2_str = "-"
 
+    if len(sorted_by_odds) >= 3:
+        o3 = float(sorted_by_odds.iloc[2]["単勝オッズ"])
+        odds_3_str = f"{get_odds_signal(o3)}{o3:.1f}倍"
+    else:
+        o3 = None
+        odds_3_str = "-"
+
     if o1 is not None and o2 is not None:
         diff_2_1 = round(o2 - o1, 1)
         if diff_2_1 <= 0.2:
@@ -973,9 +980,9 @@ def run_pipeline(df, race_info, good_horses=None, bad_horses=None, is_simple=Fal
             diff_mark = "🟡"
         else:
             diff_mark = "🟢"
-        jiku_select_str = f"{odds_1_str} / {odds_2_str}\u3000{diff_mark}オッズ差{diff_2_1:.1f}"
+        jiku_select_str = f"{odds_1_str} / {odds_2_str} / {odds_3_str}\u3000{diff_mark}オッズ差{diff_2_1:.1f}"
     else:
-        jiku_select_str = f"{odds_1_str} / {odds_2_str}"
+        jiku_select_str = f"{odds_1_str} / {odds_2_str} / {odds_3_str}"
 
     def format_pop_eval(row_series) -> str:
         syn_rank = int(row_series["合成順位"])
