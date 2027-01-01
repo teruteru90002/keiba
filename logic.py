@@ -883,11 +883,21 @@ def run_pipeline(df, race_info, good_horses=None, bad_horses=None, is_simple=Fal
     def format_input_bet_line(jiku_num, aite_list, rate_map):
         if not aite_list:
             return f"{jiku_num}-該当なし（0点）"
-        n_total = len(aite_list)
-        # 1頭軸流しの点数: C(n_total, 2)
-        p_nagashi = (n_total * (n_total - 1)) // 2 if n_total >= 2 else 0
+
+        # 3連複フォーメーション [jiku_num] - [high_group] - [all_aite] の重複なし組み合わせ数
+        high_group, _ = split_by_place_rate(aite_list, rate_map, threshold=20.0)
+        leg1 = [jiku_num]
+        leg2 = list(dict.fromkeys(high_group if high_group else aite_list))
+        leg3 = list(dict.fromkeys([h for h in aite_list if h != jiku_num]))
+        combos = {
+            frozenset((a, b, c))
+            for a, b, c in itertools.product(leg1, leg2, leg3)
+            if len({a, b, c}) == 3
+        }
+        pts = len(combos)
+
         aite_str = format_aite_str(aite_list, rate_map)
-        return f"{jiku_num} - {aite_str}（{p_nagashi}点）"
+        return f"{jiku_num} - {aite_str}（{pts}点）"
 
     def format_second_fav_bet_line(j1_num, j2_num, aite_list, rate_map):
         axis_pair = f"{j1_num},{j2_num}"
