@@ -869,7 +869,7 @@ def run_pipeline(df, race_info, good_horses=None, bad_horses=None, is_simple=Fal
 
         return high_group, low_group
 
-    def format_aite_str(horse_nums, rate_map, threshold: float = 15.0):
+    def format_aite_str(horse_nums, rate_map, threshold: float = 20.0):
         high_group, low_group = split_by_place_rate(horse_nums, rate_map, threshold=threshold)
         if high_group and low_group:
             return f"{','.join(map(str, high_group))} / {','.join(map(str, low_group))}"
