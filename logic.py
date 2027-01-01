@@ -904,10 +904,11 @@ def run_pipeline(df, race_info, good_horses=None, bad_horses=None, is_simple=Fal
         axis_set = {j1_num, j2_num}
         rest_aite = [h for h in aite_list if h not in axis_set]
 
-        # 3連複フォーメーション [j1, j2] - aite_list - aite_list の重複なし組み合わせ数
+        # 3連複フォーメーション [j1, j2] - [j1, j2, high_group] - [j1, j2, rest_aite] の重複なし組み合わせ数
+        high_group, _ = split_by_place_rate(rest_aite, rate_map, threshold=20.0)
         leg1 = list(dict.fromkeys([j1_num, j2_num]))
-        leg2 = list(dict.fromkeys(aite_list))
-        leg3 = list(dict.fromkeys(aite_list))
+        leg2 = list(dict.fromkeys([j1_num, j2_num] + (high_group if high_group else rest_aite)))
+        leg3 = list(dict.fromkeys([j1_num, j2_num] + rest_aite))
         combos = {
             frozenset((a, b, c))
             for a, b, c in itertools.product(leg1, leg2, leg3)
